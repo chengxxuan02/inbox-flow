@@ -1,4 +1,4 @@
-# EmailCleaner first version
+# InboxFlow first version (started as EmailCleaner)
 
 - [x] Build the simulated email connection flow
 - [x] Add category review, search, selection, and promotion protection
