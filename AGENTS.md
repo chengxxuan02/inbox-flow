@@ -3,6 +3,7 @@
 - Inbox state lives in `src/components/email-cleaner/workspace.tsx`; views receive data and callbacks as props. Why: one source of truth while the app is frontend-only.
 - Automatic advertisement sorting is derived (`applyAdvertisementSorting` in `src/lib/email-logic.ts`), never written into stored emails. Why: turning it off must restore every email's place.
 - Drafts are stored as emails with category `drafts` (`sender` is the recipient); job invitation/rejection status is derived by `jobStatusOf`, not stored. Why: one email list feeds the sidebar and every view.
+- Trash is the `trashed` flag and accounts are `accountId` on each email; `workspace.tsx` scopes by account and hides trashed emails before any view sees them. Why: views never need to know about accounts or trash.
 - The active view is the optional `view` search param on `/`. Why: keeps views linkable without extra routes that would lose the in-memory inbox.
 
 <!-- LOVABLE:BEGIN -->

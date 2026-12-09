@@ -1,8 +1,20 @@
 export type EmailCategory = "work" | "jobs" | "promotions" | "spam" | "other" | "drafts";
 export type EmailProvider = "Gmail" | "Outlook" | "Yahoo Mail";
 
+export const PRIMARY_ACCOUNT_ID = "primary";
+
+export interface EmailAccount {
+  id: string;
+  provider: EmailProvider;
+  address: string;
+}
+
 export interface EmailMessage {
   id: string;
+  /** The connected account this email belongs to. */
+  accountId: string;
+  /** In the trash: hidden everywhere else until restored or deleted forever. */
+  trashed: boolean;
   sender: string;
   senderEmail: string;
   subject: string;
@@ -39,6 +51,8 @@ type Seed = Pick<
 
 function email(seed: Seed): EmailMessage {
   return {
+    accountId: PRIMARY_ACCOUNT_ID,
+    trashed: false,
     unread: false,
     needsReply: false,
     urgent: false,
@@ -388,3 +402,101 @@ export const sampleEmails: EmailMessage[] = [
     category: "drafts",
   }),
 ];
+
+/** Sample inbox loaded for every additional account a user signs in to. */
+const secondaryEmails: EmailMessage[] = [
+  email({
+    id: "work-rosa",
+    sender: "Rosa Alvarez",
+    senderEmail: "rosa@fernandfold.com",
+    subject: "Invoice 0142 and final files",
+    snippet: "Could you resend the invoice with our new billing address today? Finance closes the month tonight.",
+    receivedAt: "10:15 AM",
+    category: "work",
+    unread: true,
+    needsReply: true,
+    urgent: true,
+  }),
+  email({
+    id: "promo-adobe",
+    sender: "Adobe",
+    senderEmail: "mail@email.adobe.com",
+    subject: "Save 40% on Creative Cloud this week",
+    snippet: "Upgrade to the full suite at our lowest price of the season. Offer ends Sunday.",
+    receivedAt: "9:05 AM",
+    category: "promotions",
+    unread: true,
+  }),
+  email({
+    id: "work-theo",
+    sender: "Theo Banks",
+    senderEmail: "theo@harborstudio.co",
+    subject: "Brand refresh kickoff notes",
+    snippet: "Notes from this morning’s kickoff are attached. Next check-in is on the 16th.",
+    receivedAt: "Yesterday",
+    category: "work",
+  }),
+  email({
+    id: "jobs-upwork",
+    sender: "Upwork",
+    senderEmail: "donotreply@upwork.com",
+    subject: "You’re invited to interview for a brand identity project",
+    snippet: "A client invited you to interview for a three-month brand identity contract.",
+    receivedAt: "Yesterday",
+    category: "jobs",
+    unread: true,
+    needsReply: true,
+  }),
+  email({
+    id: "other-dropbox",
+    sender: "Dropbox",
+    senderEmail: "no-reply@dropbox.com",
+    subject: "Your storage is almost full",
+    snippet: "You’ve used 92% of your space. Review large files to keep syncing without interruption.",
+    receivedAt: "Dec 8",
+    category: "other",
+  }),
+  email({
+    id: "promo-adobe-2",
+    sender: "Adobe",
+    senderEmail: "mail@email.adobe.com",
+    subject: "What’s new in Illustrator",
+    snippet: "A quick tour of this month’s updates, including faster exports and new type controls.",
+    receivedAt: "Dec 7",
+    category: "promotions",
+  }),
+  email({
+    id: "spam-seo",
+    sender: "SEO Experts",
+    senderEmail: "rank@first-page-now.example",
+    subject: "Get your site to #1 on Google",
+    snippet: "We guarantee first-page rankings in 7 days or your money back. Reply to get started.",
+    receivedAt: "Dec 7",
+    category: "spam",
+    unread: true,
+  }),
+  email({
+    id: "spam-invoice",
+    sender: "Billing Dept",
+    senderEmail: "accounts@payment-notice.example",
+    subject: "Overdue invoice attached",
+    snippet: "Your payment is overdue. Open the attached file to avoid service interruption.",
+    receivedAt: "Dec 6",
+    category: "spam",
+  }),
+  email({
+    id: "draft-rosa",
+    sender: "Rosa Alvarez",
+    senderEmail: "rosa@fernandfold.com",
+    subject: "Re: Invoice 0142 and final files",
+    snippet: "Hi Rosa, here’s the updated invoice with the new billing address. The final files are",
+    receivedAt: "Edited 10:40 AM",
+    category: "drafts",
+  }),
+];
+
+/** The primary account gets the main sample inbox; every other account gets its own copy of the second one. */
+export function sampleEmailsForAccount(accountId: string): EmailMessage[] {
+  if (accountId === PRIMARY_ACCOUNT_ID) return sampleEmails;
+  return secondaryEmails.map((item) => ({ ...item, id: `${accountId}-${item.id}`, accountId }));
+}

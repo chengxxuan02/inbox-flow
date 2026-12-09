@@ -6,7 +6,7 @@ import { Workspace } from "@/components/email-cleaner/workspace";
 import type { PageView } from "@/components/email-cleaner/app-sidebar";
 import type { EmailProvider } from "@/lib/email-data";
 
-const pageViews: PageView[] = ["urgent", "work", "jobs", "needsReply", "promotions", "drafts", "spam"];
+const pageViews: PageView[] = ["urgent", "work", "jobs", "needsReply", "promotions", "drafts", "spam", "trash"];
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { view?: string } => {

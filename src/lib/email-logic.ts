@@ -61,7 +61,7 @@ export function isUrgent(email: EmailMessage): boolean {
   return email.urgent && email.needsReply && email.category !== "spam";
 }
 
-export type DashboardGroup = "urgent" | "work" | "jobs" | "needsReply" | "promotions" | "drafts";
+export type DashboardGroup = "urgent" | "work" | "jobs" | "needsReply" | "promotions" | "drafts" | "spam";
 
 /** "Needs reply" cuts across the other groups; spam is never counted in it. */
 export function emailsInGroup(emails: EmailMessage[], group: DashboardGroup): EmailMessage[] {
@@ -103,4 +103,22 @@ export function groupByCompany(emails: EmailMessage[]): CompanyGroup[] {
   return [...groups.entries()]
     .map(([company, items]) => ({ company, emails: items }))
     .sort((a, b) => b.emails.length - a.emails.length);
+}
+
+export const ALL_ACCOUNTS = "all";
+
+/** One account's emails, or every account's emails combined. */
+export function emailsForAccount(emails: EmailMessage[], accountId: string): EmailMessage[] {
+  if (accountId === ALL_ACCOUNTS) return emails;
+  return emails.filter((email) => email.accountId === accountId);
+}
+
+/** Moving to trash keeps the email and its category so it can be restored unchanged. */
+export function setTrashed(emails: EmailMessage[], ids: Set<string>, trashed: boolean): EmailMessage[] {
+  return emails.map((email) => (ids.has(email.id) ? { ...email, trashed } : email));
+}
+
+/** Permanent removal only ever applies to emails that are already in the trash. */
+export function deleteFromTrash(emails: EmailMessage[], ids: Set<string>): EmailMessage[] {
+  return emails.filter((email) => !(email.trashed && ids.has(email.id)));
 }

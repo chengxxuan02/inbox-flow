@@ -19,3 +19,10 @@
 - [x] Group promotions by company
 - [x] Every dashboard group is clickable
 - [x] Red Urgent alert for emails needing an urgent reply
+
+# Trash and multiple accounts
+
+- [x] Spam and Trash on the dashboard
+- [x] Move emails to trash singly or in a batch from dashboard groups
+- [x] Trash page: restore, delete chosen emails forever, empty trash
+- [x] Multiple accounts (simulated sign-in), account switcher, combined view

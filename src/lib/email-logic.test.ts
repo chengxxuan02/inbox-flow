@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { sampleEmails } from "./email-data";
+import { sampleEmails, sampleEmailsForAccount } from "./email-data";
 import {
   applyAdvertisementSorting,
+  ALL_ACCOUNTS,
   clearSpam,
+  deleteFromTrash,
+  emailsForAccount,
+  setTrashed,
   emailsInGroup,
   groupByCompany,
   isUrgent,
@@ -156,5 +160,47 @@ describe("urgent replies", () => {
 
     expect(isUrgent({ ...maya, needsReply: false })).toBe(false);
     expect(isUrgent({ ...maya, category: "spam" })).toBe(false);
+  });
+});
+
+describe("trash", () => {
+  const ids = new Set(["work-anna", "spam-prize"]);
+
+  it("moves a batch of emails to trash and restores them unchanged", () => {
+    const trashed = setTrashed(sampleEmails, ids, true);
+
+    expect(trashed.filter((email) => email.trashed).map((email) => email.id).sort()).toEqual(["spam-prize", "work-anna"]);
+    expect(setTrashed(trashed, ids, false)).toEqual(sampleEmails);
+  });
+
+  it("permanently removes only the chosen emails that are in the trash", () => {
+    const trashed = setTrashed(sampleEmails, new Set(["work-anna"]), true);
+
+    const result = deleteFromTrash(trashed, ids);
+
+    expect(result.some((email) => email.id === "work-anna")).toBe(false);
+    expect(result.some((email) => email.id === "spam-prize")).toBe(true);
+    expect(result.length).toBe(sampleEmails.length - 1);
+  });
+});
+
+describe("multiple accounts", () => {
+  const second = sampleEmailsForAccount("account-2");
+  const all = [...sampleEmails, ...second];
+
+  it("shows only the selected account's emails", () => {
+    expect(emailsForAccount(all, "account-2")).toEqual(second);
+    expect(emailsForAccount(all, "primary")).toEqual(sampleEmails);
+  });
+
+  it("combines every account's emails", () => {
+    expect(emailsForAccount(all, ALL_ACCOUNTS).length).toBe(sampleEmails.length + second.length);
+  });
+
+  it("gives each added account its own emails", () => {
+    const third = sampleEmailsForAccount("account-3");
+    const allIds = [...all, ...third].map((email) => email.id);
+
+    expect(new Set(allIds).size).toBe(allIds.length);
   });
 });

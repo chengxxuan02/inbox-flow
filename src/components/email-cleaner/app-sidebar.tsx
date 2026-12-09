@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileText, LayoutDashboard, Mail, ShieldAlert, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import { FileText, LayoutDashboard, Mail, ShieldAlert, Trash2, Tag as TagIcon, type LucideIcon } from "lucide-react";
 
 import {
   Sidebar,
@@ -23,7 +23,7 @@ import { displaySender } from "@/components/email-cleaner/email-row";
 import { isUrgent } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
-export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam";
+export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam" | "trash";
 export type PageView = WorkspaceView | "urgent" | "work" | "needsReply" | "drafts";
 
 const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
@@ -31,18 +31,22 @@ const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
   { id: "jobs", label: "Job applications", icon: FileText },
   { id: "promotions", label: "Promotions", icon: TagIcon },
   { id: "spam", label: "Spam", icon: ShieldAlert },
+  { id: "trash", label: "Trash", icon: Trash2 },
 ];
 
 interface AppSidebarProps {
   view: PageView;
   emails: EmailMessage[];
-  account: string;
-  providerName: string;
+  trashCount: number;
+  /** The account being viewed, or "All accounts". */
+  accountLabel: string;
+  /** Account addresses by id while several accounts are combined; otherwise null. */
+  accountNames: Map<string, string> | null;
   openEmailId: string | null;
   onOpenEmail: (id: string) => void;
 }
 
-export function AppSidebar({ view, emails, account, providerName, openEmailId, onOpenEmail }: AppSidebarProps) {
+export function AppSidebar({ view, emails, trashCount, accountLabel, accountNames, openEmailId, onOpenEmail }: AppSidebarProps) {
   const { setOpenMobile } = useSidebar();
   const [query, setQuery] = useState("");
 
@@ -51,6 +55,7 @@ export function AppSidebar({ view, emails, account, providerName, openEmailId, o
     jobs: emails.filter((email) => email.category === "jobs").length,
     promotions: emails.filter((email) => email.category === "promotions").length,
     spam: emails.filter((email) => email.category === "spam").length,
+    trash: trashCount,
   };
 
   const visibleEmails = useMemo(() => {
@@ -143,6 +148,9 @@ export function AppSidebar({ view, emails, account, providerName, openEmailId, o
                         {email.needsReply && email.category !== "spam" ? " · Needs reply" : ""}
                         {isUrgent(email) && <span className="font-medium text-destructive"> · Urgent</span>}
                       </span>
+                      {accountNames && (
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{accountNames.get(email.accountId)}</span>
+                      )}
                     </button>
                   </li>
                 ))}
@@ -154,8 +162,8 @@ export function AppSidebar({ view, emails, account, providerName, openEmailId, o
 
       <SidebarFooter className="border-t group-data-[collapsible=icon]:hidden">
         <div className="px-2 py-1">
-          <p className="text-xs font-medium">{providerName}</p>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{account}</p>
+          <p className="text-xs text-muted-foreground">Viewing</p>
+          <p className="mt-0.5 truncate text-xs font-medium">{accountLabel}</p>
         </div>
       </SidebarFooter>
     </Sidebar>

@@ -1,21 +1,34 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, CheckCircle2, RotateCcw, X } from "lucide-react";
 
+import { AccountSwitcher } from "@/components/email-cleaner/account-switcher";
 import { AppSidebar, type PageView } from "@/components/email-cleaner/app-sidebar";
 import { DashboardView, GroupView } from "@/components/email-cleaner/dashboard-view";
 import { EmailDetail } from "@/components/email-cleaner/email-detail";
 import { JobsView } from "@/components/email-cleaner/jobs-view";
 import { PromotionsView } from "@/components/email-cleaner/promotions-view";
 import { SpamView } from "@/components/email-cleaner/spam-view";
+import { TrashView } from "@/components/email-cleaner/trash-view";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { categoryLabels, sampleEmails, type EmailCategory, type EmailMessage, type EmailProvider } from "@/lib/email-data";
 import {
+  categoryLabels,
+  PRIMARY_ACCOUNT_ID,
+  sampleEmailsForAccount,
+  type EmailAccount,
+  type EmailCategory,
+  type EmailMessage,
+  type EmailProvider,
+} from "@/lib/email-data";
+import {
+  ALL_ACCOUNTS,
   applyAdvertisementSorting,
-  clearSpam,
+  deleteFromTrash,
+  emailsForAccount,
   looksLikeAdvertisement,
   moveToCategory,
   setPromotionKept,
+  setTrashed,
 } from "@/lib/email-logic";
 
 const accountByProvider: Record<EmailProvider, string> = {
@@ -24,6 +37,8 @@ const accountByProvider: Record<EmailProvider, string> = {
   "Yahoo Mail": "alex.morgan@yahoo.com",
 };
 
+const count = (n: number, noun = "email") => `${n} ${n === 1 ? noun : `${noun}s`}`;
+
 interface WorkspaceProps {
   provider: EmailProvider;
   view: PageView;
@@ -31,20 +46,31 @@ interface WorkspaceProps {
 }
 
 export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
-  // Stored emails never carry the automatic advertisement sorting; it is applied on top.
-  const [storedEmails, setStoredEmails] = useState<EmailMessage[]>(sampleEmails);
+  const [accounts, setAccounts] = useState<EmailAccount[]>([
+    { id: PRIMARY_ACCOUNT_ID, provider, address: accountByProvider[provider] },
+  ]);
+  const [activeAccountId, setActiveAccountId] = useState<string>(PRIMARY_ACCOUNT_ID);
+  // Stored emails cover every account and the trash, and never carry automatic advertisement sorting.
+  const [storedEmails, setStoredEmails] = useState<EmailMessage[]>(() => sampleEmailsForAccount(PRIMARY_ACCOUNT_ID));
   const [autoSortAds, setAutoSortAds] = useState(false);
   const [groupedByCompany, setGroupedByCompany] = useState(false);
   const [openEmailId, setOpenEmailId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
-  const emails = useMemo(() => applyAdvertisementSorting(storedEmails, autoSortAds), [storedEmails, autoSortAds]);
-  const detectedAdCount = useMemo(() => storedEmails.filter(looksLikeAdvertisement).length, [storedEmails]);
+  const inAccount = useMemo(() => emailsForAccount(storedEmails, activeAccountId), [storedEmails, activeAccountId]);
+  const active = useMemo(() => inAccount.filter((email) => !email.trashed), [inAccount]);
+  const trashedEmails = useMemo(() => inAccount.filter((email) => email.trashed), [inAccount]);
+  const emails = useMemo(() => applyAdvertisementSorting(active, autoSortAds), [active, autoSortAds]);
+  const detectedAdCount = useMemo(() => active.filter(looksLikeAdvertisement).length, [active]);
   const unsortedAdCount = useMemo(
-    () => storedEmails.filter((email) => email.category !== "promotions" && looksLikeAdvertisement(email)).length,
-    [storedEmails],
+    () => active.filter((email) => email.category !== "promotions" && looksLikeAdvertisement(email)).length,
+    [active],
   );
-  const openEmail = emails.find((email) => email.id === openEmailId) ?? null;
+  const openEmail = emails.find((email) => email.id === openEmailId) ?? trashedEmails.find((email) => email.id === openEmailId) ?? null;
+
+  const combined = activeAccountId === ALL_ACCOUNTS && accounts.length > 1;
+  const accountNames = useMemo(() => new Map(accounts.map((account) => [account.id, account.address])), [accounts]);
+  const accountLabel = accounts.find((account) => account.id === activeAccountId)?.address ?? "All accounts";
 
   const openEmailById = (id: string) => {
     setOpenEmailId(id);
@@ -100,20 +126,56 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
     );
   };
 
-  const discardDraft = (email: EmailMessage) => {
-    setOpenEmailId(null);
-    setStoredEmails((current) => current.filter((item) => item.id !== email.id));
-    setNotice(`Your draft to ${email.sender} was discarded.`);
+  const closeIfOpen = (ids: string[]) => {
+    if (openEmailId && ids.includes(openEmailId)) setOpenEmailId(null);
+  };
+
+  const trash = (ids: string[]) => {
+    if (ids.length === 0) return;
+    closeIfOpen(ids);
+    setStoredEmails((current) => setTrashed(current, new Set(ids), true));
+    setNotice(`${count(ids.length)} moved to trash.`);
+  };
+
+  const restore = (ids: string[]) => {
+    if (ids.length === 0) return;
+    closeIfOpen(ids);
+    setStoredEmails((current) => setTrashed(current, new Set(ids), false));
+    setNotice(`${count(ids.length)} restored.`);
+  };
+
+  const deleteForever = (ids: string[]) => {
+    if (ids.length === 0) return;
+    closeIfOpen(ids);
+    setStoredEmails((current) => deleteFromTrash(current, new Set(ids)));
+    setNotice(`${count(ids.length)} deleted forever.`);
   };
 
   const confirmClearSpam = () => {
-    const count = emails.filter((email) => email.category === "spam").length;
-    setStoredEmails((current) => clearSpam(current));
-    setNotice(`${count} spam ${count === 1 ? "email" : "emails"} cleared. Your other emails are unchanged.`);
+    const ids = new Set(emails.filter((email) => email.category === "spam").map((email) => email.id));
+    setStoredEmails((current) => current.filter((email) => !ids.has(email.id)));
+    setNotice(`${count(ids.size, "spam email")} cleared. Your other emails are unchanged.`);
+  };
+
+  const addAccount = (accountProvider: EmailProvider, address: string) => {
+    if (accounts.some((account) => account.address.toLowerCase() === address.toLowerCase())) {
+      return "This account is already connected.";
+    }
+    const id = `account-${accounts.length + 1}`;
+    setAccounts((current) => [...current, { id, provider: accountProvider, address }]);
+    setStoredEmails((current) => [...current, ...sampleEmailsForAccount(id)]);
+    setActiveAccountId(id);
+    setNotice(`Signed in to ${address}. Choose “All accounts” to see every inbox together.`);
+    return null;
+  };
+
+  const changeAccount = (accountId: string) => {
+    setActiveAccountId(accountId);
+    setNotice("");
   };
 
   const resetSample = () => {
-    setStoredEmails(sampleEmails);
+    setStoredEmails(accounts.flatMap((account) => sampleEmailsForAccount(account.id)));
     setAutoSortAds(false);
     setGroupedByCompany(false);
     setOpenEmailId(null);
@@ -126,26 +188,28 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
         <AppSidebar
           view={view}
           emails={emails}
-          account={accountByProvider[provider]}
-          providerName={provider}
+          trashCount={trashedEmails.length}
+          accountLabel={accountLabel}
+          accountNames={combined ? accountNames : null}
           openEmailId={openEmailId}
           onOpenEmail={openEmailById}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b bg-card px-3 sm:px-5">
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b bg-card px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
-              <SidebarTrigger aria-label="Toggle email sidebar" />
-              <span className="truncate rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">Sample inbox</span>
+              <SidebarTrigger className="shrink-0" aria-label="Toggle email sidebar" />
+              <AccountSwitcher accounts={accounts} activeAccountId={activeAccountId} onChange={changeAccount} onAdd={addAccount} />
+              <span className="hidden shrink-0 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground md:inline">Sample inbox</span>
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Button variant="ghost" size="sm" onClick={resetSample} aria-label="Reset sample">
                 <RotateCcw aria-hidden="true" />
-                <span className="hidden sm:inline">Reset sample</span>
+                <span className="hidden lg:inline">Reset sample</span>
               </Button>
               <Button variant="outline" size="sm" onClick={onDisconnect} aria-label="Disconnect">
                 <ArrowLeft aria-hidden="true" />
-                <span className="hidden sm:inline">Disconnect</span>
+                <span className="hidden lg:inline">Disconnect</span>
               </Button>
             </div>
           </header>
@@ -164,10 +228,17 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
             )}
 
             {view === "dashboard" && (
-              <DashboardView emails={emails} autoSortAds={autoSortAds} unsortedAdCount={unsortedAdCount} onOpenEmail={openEmailById} />
+              <DashboardView
+                emails={emails}
+                autoSortAds={autoSortAds}
+                unsortedAdCount={unsortedAdCount}
+                trashCount={trashedEmails.length}
+                onOpenEmail={openEmailById}
+                onTrash={trash}
+              />
             )}
             {(view === "urgent" || view === "work" || view === "needsReply" || view === "drafts") && (
-              <GroupView group={view} emails={emails} onOpenEmail={openEmailById} />
+              <GroupView group={view} emails={emails} onOpenEmail={openEmailById} onTrash={trash} />
             )}
             {view === "jobs" && <JobsView emails={emails} onOpenEmail={openEmailById} />}
             {view === "promotions" && (
@@ -187,6 +258,9 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
             {view === "spam" && (
               <SpamView emails={emails} onOpenEmail={openEmailById} onNotSpam={(email) => move(email, "other")} onClearSpam={confirmClearSpam} />
             )}
+            {view === "trash" && (
+              <TrashView emails={trashedEmails} onOpenEmail={openEmailById} onRestore={restore} onDeleteForever={deleteForever} />
+            )}
 
             <p className="mt-6 text-xs text-muted-foreground">Sample data · All actions in this demo are simulated.</p>
           </main>
@@ -195,12 +269,15 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
 
       <EmailDetail
         email={openEmail}
+        accountLabel={combined && openEmail ? (accountNames.get(openEmail.accountId) ?? null) : null}
         onClose={() => setOpenEmailId(null)}
         onMove={move}
         onToggleNeedsReply={toggleNeedsReply}
         onToggleKept={toggleKept}
-        onDiscardDraft={discardDraft}
         onToggleUrgent={toggleUrgent}
+        onTrash={trash}
+        onRestore={restore}
+        onDeleteForever={deleteForever}
       />
     </SidebarProvider>
   );

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, ArrowRight, Briefcase, FileText, PenLine, Reply, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Briefcase, FileText, PenLine, Reply, ShieldAlert, Tag as TagIcon, Trash2, type LucideIcon } from "lucide-react";
 
 import { EmailRow, statusBadges } from "@/components/email-cleaner/email-row";
+import { SelectionBar, useSelection } from "@/components/email-cleaner/selection";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { EmailMessage } from "@/lib/email-data";
 import { emailsInGroup, type DashboardGroup } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
@@ -16,6 +18,7 @@ const groups: { id: DashboardGroup; label: string; description: string; empty: s
   { id: "jobs", label: "Job applications", description: "Invitations, rejections, and application updates", empty: "No job application emails.", icon: FileText },
   { id: "promotions", label: "Promotions", description: "Offers, newsletters, and advertisements", empty: "No promotions.", icon: TagIcon },
   { id: "drafts", label: "Drafts", description: "Messages you started but haven’t sent", empty: "No drafts.", icon: PenLine },
+  { id: "spam", label: "Spam", description: "Suspicious or unwanted email", empty: "No spam.", icon: ShieldAlert },
 ];
 
 const PREVIEW_COUNT = 3;
@@ -24,10 +27,13 @@ interface DashboardViewProps {
   emails: EmailMessage[];
   autoSortAds: boolean;
   unsortedAdCount: number;
+  trashCount: number;
   onOpenEmail: (id: string) => void;
+  onTrash: (ids: string[]) => void;
 }
 
-export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmail }: DashboardViewProps) {
+export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount, onOpenEmail, onTrash }: DashboardViewProps) {
+  const selection = useSelection(emails.map((email) => email.id));
   const [expanded, setExpanded] = useState<Set<DashboardGroup>>(new Set());
 
   const data = groups.map((group) => {
@@ -56,7 +62,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
         An overview of the emails that matter most. Select any group to open it.
       </p>
 
-      <nav className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3" aria-label="Dashboard groups">
+      <nav className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Dashboard groups">
         {data.map((group) => (
           <Link
             key={group.id}
@@ -88,6 +94,19 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
             </span>
           </Link>
         ))}
+        <Link
+          to="/"
+          search={{ view: "trash" }}
+          data-testid="stat-trash"
+          className="block rounded-lg border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">Trash</span>
+          </span>
+          <span className="mt-3 block text-3xl font-semibold tabular-nums tracking-tight text-foreground">{trashCount}</span>
+          <span className="mt-1 block text-xs text-muted-foreground">Deleted emails</span>
+        </Link>
       </nav>
 
       <section className="mt-4 rounded-lg border bg-card p-5" aria-labelledby="breakdown-title">
@@ -138,19 +157,35 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
         </section>
       )}
 
+      <SelectionBar count={selection.selected.size} onClear={selection.clear}>
+        <Button variant="outline" size="sm" onClick={() => onTrash([...selection.selected])}>
+          <Trash2 aria-hidden="true" />
+          Move to trash
+        </Button>
+      </SelectionBar>
+
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         {data.map((group) => {
           const isExpanded = expanded.has(group.id);
           const shown = isExpanded ? group.items : group.items.slice(0, PREVIEW_COUNT);
           const hidden = group.items.length - PREVIEW_COUNT;
+          const ids = group.items.map((email) => email.id);
+          const allSelected = ids.length > 0 && ids.every((id) => selection.selected.has(id));
           return (
             <section
               key={group.id}
               className={cn("overflow-hidden rounded-lg border bg-card", group.alert && "border-destructive")}
               aria-label={group.label}
             >
-              <div className="flex items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5">
-                <div className="min-w-0">
+              <div className="flex items-start gap-3 border-b px-4 py-3.5 sm:px-5">
+                <Checkbox
+                  className="mt-0.5 shrink-0"
+                  checked={allSelected}
+                  disabled={ids.length === 0}
+                  onCheckedChange={() => selection.setMany(ids, !allSelected)}
+                  aria-label={`Select all ${group.label}`}
+                />
+                <div className="min-w-0 flex-1">
                   <h2 className={cn("flex items-center gap-2 text-sm font-medium", group.alert && "text-destructive")}>
                     {group.alert && <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />}
                     {group.label}
@@ -168,7 +203,15 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
               ) : (
                 <ul>
                   {shown.map((email) => (
-                    <EmailRow key={email.id} email={email} onOpen={onOpenEmail} showSnippet={false} badges={statusBadges(email)} />
+                    <EmailRow
+                      key={email.id}
+                      email={email}
+                      onOpen={onOpenEmail}
+                      showSnippet={false}
+                      badges={statusBadges(email)}
+                      selection={{ checked: selection.selected.has(email.id), onToggle: () => selection.toggle(email.id) }}
+                      onTrash={(item) => onTrash([item.id])}
+                    />
                   ))}
                 </ul>
               )}
@@ -191,13 +234,17 @@ interface GroupViewProps {
   group: DashboardGroup;
   emails: EmailMessage[];
   onOpenEmail: (id: string) => void;
+  onTrash: (ids: string[]) => void;
 }
 
 /** The full list for a dashboard group that has no dedicated page of its own. */
-export function GroupView({ group, emails, onOpenEmail }: GroupViewProps) {
+export function GroupView({ group, emails, onOpenEmail, onTrash }: GroupViewProps) {
   const meta = groups.find((item) => item.id === group);
-  if (!meta) return null;
   const items = emailsInGroup(emails, group);
+  const ids = items.map((email) => email.id);
+  const selection = useSelection(ids);
+  if (!meta) return null;
+  const allSelected = ids.length > 0 && ids.every((id) => selection.selected.has(id));
   const alert = group === "urgent" && items.length > 0;
 
   return (
@@ -220,13 +267,33 @@ export function GroupView({ group, emails, onOpenEmail }: GroupViewProps) {
         </p>
       )}
 
+      <SelectionBar count={selection.selected.size} onClear={selection.clear}>
+        <Button variant="outline" size="sm" onClick={() => onTrash([...selection.selected])}>
+          <Trash2 aria-hidden="true" />
+          Move to trash
+        </Button>
+      </SelectionBar>
+
       <section className={cn("mt-5 overflow-hidden rounded-lg border bg-card", alert && "border-destructive")} aria-label={`${meta.label} emails`}>
+        {items.length > 0 && (
+          <label className="flex items-center gap-3 border-b px-4 py-3 text-sm text-muted-foreground sm:px-5">
+            <Checkbox checked={allSelected} onCheckedChange={() => selection.setMany(ids, !allSelected)} />
+            Select all {items.length}
+          </label>
+        )}
         {items.length === 0 ? (
           <p className="px-6 py-14 text-center text-sm text-muted-foreground">{meta.empty}</p>
         ) : (
           <ul>
             {items.map((email) => (
-              <EmailRow key={email.id} email={email} onOpen={onOpenEmail} badges={statusBadges(email)} />
+              <EmailRow
+                key={email.id}
+                email={email}
+                onOpen={onOpenEmail}
+                badges={statusBadges(email)}
+                selection={{ checked: selection.selected.has(email.id), onToggle: () => selection.toggle(email.id) }}
+                onTrash={(item) => onTrash([item.id])}
+              />
             ))}
           </ul>
         )}
