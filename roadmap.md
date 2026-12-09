@@ -17,3 +17,5 @@
 - [x] Drafts on the dashboard
 - [x] Job applications page with invitations and rejections
 - [x] Group promotions by company
+- [x] Every dashboard group is clickable
+- [x] Red Urgent alert for emails needing an urgent reply

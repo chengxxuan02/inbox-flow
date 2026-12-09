@@ -3,7 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { ConnectScreen } from "@/components/email-cleaner/connect-screen";
 import { Workspace } from "@/components/email-cleaner/workspace";
+import type { PageView } from "@/components/email-cleaner/app-sidebar";
 import type { EmailProvider } from "@/lib/email-data";
+
+const pageViews: PageView[] = ["urgent", "work", "jobs", "needsReply", "promotions", "drafts", "spam"];
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { view?: string } => {
@@ -32,7 +35,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [provider, setProvider] = useState<EmailProvider | null>(null);
   const search = Route.useSearch();
-  const view = search.view === "jobs" || search.view === "promotions" || search.view === "spam" ? search.view : "dashboard";
+  const view = pageViews.find((item) => item === search.view) ?? "dashboard";
 
   return provider ? (
     <Workspace provider={provider} view={view} onDisconnect={() => setProvider(null)} />

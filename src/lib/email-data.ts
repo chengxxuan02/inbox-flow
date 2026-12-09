@@ -12,6 +12,8 @@ export interface EmailMessage {
   unread: boolean;
   /** The user still owes this sender an answer. */
   needsReply: boolean;
+  /** The reply is time-sensitive; only meaningful while needsReply is true. */
+  urgent: boolean;
   /** A promotion the user chose to keep. */
   kept: boolean;
   /** Set by automatic advertisement sorting; never stored in the sample data. */
@@ -33,12 +35,13 @@ type Seed = Pick<
   EmailMessage,
   "id" | "sender" | "senderEmail" | "subject" | "snippet" | "receivedAt" | "category"
 > &
-  Partial<Pick<EmailMessage, "unread" | "needsReply" | "kept">>;
+  Partial<Pick<EmailMessage, "unread" | "needsReply" | "urgent" | "kept">>;
 
 function email(seed: Seed): EmailMessage {
   return {
     unread: false,
     needsReply: false,
+    urgent: false,
     kept: false,
     advertisement: false,
     notAdvertisement: false,
@@ -68,6 +71,7 @@ export const sampleEmails: EmailMessage[] = [
     category: "work",
     unread: true,
     needsReply: true,
+    urgent: true,
   }),
   email({
     id: "jobs-lumen",
@@ -79,6 +83,7 @@ export const sampleEmails: EmailMessage[] = [
     category: "jobs",
     unread: true,
     needsReply: true,
+    urgent: true,
   }),
   email({
     id: "other-uniqlo",

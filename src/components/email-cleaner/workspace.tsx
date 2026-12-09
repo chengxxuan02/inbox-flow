@@ -1,8 +1,8 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, CheckCircle2, RotateCcw, X } from "lucide-react";
 
-import { AppSidebar, type WorkspaceView } from "@/components/email-cleaner/app-sidebar";
-import { DashboardView } from "@/components/email-cleaner/dashboard-view";
+import { AppSidebar, type PageView } from "@/components/email-cleaner/app-sidebar";
+import { DashboardView, GroupView } from "@/components/email-cleaner/dashboard-view";
 import { EmailDetail } from "@/components/email-cleaner/email-detail";
 import { JobsView } from "@/components/email-cleaner/jobs-view";
 import { PromotionsView } from "@/components/email-cleaner/promotions-view";
@@ -26,7 +26,7 @@ const accountByProvider: Record<EmailProvider, string> = {
 
 interface WorkspaceProps {
   provider: EmailProvider;
-  view: WorkspaceView;
+  view: PageView;
   onDisconnect: () => void;
 }
 
@@ -75,6 +75,13 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
       current.map((item) => (item.id === email.id ? { ...item, needsReply: !email.needsReply } : item)),
     );
     setNotice(email.needsReply ? `${email.sender} was marked as replied.` : `${email.sender} was added to Needs reply.`);
+  };
+
+  const toggleUrgent = (email: EmailMessage) => {
+    setStoredEmails((current) =>
+      current.map((item) => (item.id === email.id ? { ...item, urgent: !email.urgent } : item)),
+    );
+    setNotice(email.urgent ? `${email.sender} is no longer marked as urgent.` : `${email.sender} was marked as urgent.`);
   };
 
   const markNotAdvertisement = (email: EmailMessage) => {
@@ -159,6 +166,9 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
             {view === "dashboard" && (
               <DashboardView emails={emails} autoSortAds={autoSortAds} unsortedAdCount={unsortedAdCount} onOpenEmail={openEmailById} />
             )}
+            {(view === "urgent" || view === "work" || view === "needsReply" || view === "drafts") && (
+              <GroupView group={view} emails={emails} onOpenEmail={openEmailById} />
+            )}
             {view === "jobs" && <JobsView emails={emails} onOpenEmail={openEmailById} />}
             {view === "promotions" && (
               <PromotionsView
@@ -190,6 +200,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
         onToggleNeedsReply={toggleNeedsReply}
         onToggleKept={toggleKept}
         onDiscardDraft={discardDraft}
+        onToggleUrgent={toggleUrgent}
       />
     </SidebarProvider>
   );

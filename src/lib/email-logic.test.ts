@@ -6,6 +6,7 @@ import {
   clearSpam,
   emailsInGroup,
   groupByCompany,
+  isUrgent,
   jobStatusOf,
   moveToCategory,
   setPromotionKept,
@@ -141,5 +142,19 @@ describe("grouping promotions by company", () => {
     expect(muji?.emails.map((email) => email.id)).toEqual(["promo-muji", "promo-muji-2"]);
     expect(groups[0]?.emails.length).toBe(2);
     expect(groups.reduce((total, group) => total + group.emails.length, 0)).toBe(promotions.length);
+  });
+});
+
+describe("urgent replies", () => {
+  it("lists only emails that need an urgent reply", () => {
+    expect(emailsInGroup(sampleEmails, "urgent").map((email) => email.id)).toEqual(["work-maya", "jobs-lumen"]);
+  });
+
+  it("stops being urgent once the email is replied to or marked as spam", () => {
+    const maya = sampleEmails.find((email) => email.id === "work-maya");
+    if (!maya) throw new Error("missing work-maya");
+
+    expect(isUrgent({ ...maya, needsReply: false })).toBe(false);
+    expect(isUrgent({ ...maya, category: "spam" })).toBe(false);
   });
 });

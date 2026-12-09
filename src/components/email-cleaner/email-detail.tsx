@@ -1,6 +1,6 @@
-import { Bookmark, BookmarkCheck, Check, Reply, Trash2 } from "lucide-react";
+import { AlertTriangle, Bookmark, BookmarkCheck, Check, Reply, Trash2 } from "lucide-react";
 
-import { Tag, jobStatusBadge } from "@/components/email-cleaner/email-row";
+import { Tag, statusBadges } from "@/components/email-cleaner/email-row";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -16,9 +16,10 @@ interface EmailDetailProps {
   onToggleNeedsReply: (email: EmailMessage) => void;
   onToggleKept: (email: EmailMessage) => void;
   onDiscardDraft: (email: EmailMessage) => void;
+  onToggleUrgent: (email: EmailMessage) => void;
 }
 
-export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onToggleKept, onDiscardDraft }: EmailDetailProps) {
+export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onToggleKept, onDiscardDraft, onToggleUrgent }: EmailDetailProps) {
   const isDraft = email?.category === "drafts";
   return (
     <Dialog open={email !== null} onOpenChange={(open) => !open && onClose()}>
@@ -31,10 +32,10 @@ export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onTogg
             </DialogDescription>
           </DialogHeader>
 
-          {(email.needsReply || email.advertisement || email.kept || jobStatusBadge(email)) && (
+          {(email.needsReply || email.advertisement || email.kept || statusBadges(email)) && (
             <div className="flex flex-wrap gap-1.5">
               {email.needsReply && email.category !== "spam" && <Tag>Needs reply</Tag>}
-              {jobStatusBadge(email)}
+              {statusBadges(email)}
               {email.advertisement && <Tag>Advertisement</Tag>}
               {email.kept && <Tag tone="success">Kept</Tag>}
             </div>
@@ -70,6 +71,12 @@ export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onTogg
                 <Button variant={email.kept ? "secondary" : "outline"} size="sm" onClick={() => onToggleKept(email)} aria-pressed={email.kept}>
                   {email.kept ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
                   {email.kept ? "Kept" : "Keep"}
+                </Button>
+              )}
+              {email.category !== "spam" && email.needsReply && (
+                <Button variant="outline" size="sm" onClick={() => onToggleUrgent(email)} aria-pressed={email.urgent}>
+                  <AlertTriangle aria-hidden="true" />
+                  {email.urgent ? "Not urgent" : "Mark as urgent"}
                 </Button>
               )}
               {email.category !== "spam" && (

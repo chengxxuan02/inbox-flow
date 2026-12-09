@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { EmailMessage } from "@/lib/email-data";
-import { jobStatusOf } from "@/lib/email-logic";
+import { isUrgent, jobStatusOf } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
 interface EmailRowProps {
@@ -43,6 +43,19 @@ export function jobStatusBadge(email: EmailMessage): ReactNode {
   const status = jobStatusOf(email);
   if (email.category !== "jobs" || status === "update") return undefined;
   return <Tag tone={status === "invitation" ? "success" : "danger"}>{status === "invitation" ? "Invitation" : "Rejection"}</Tag>;
+}
+
+/** Urgent and job status tags, or undefined when the email has neither. */
+export function statusBadges(email: EmailMessage): ReactNode {
+  const job = jobStatusBadge(email);
+  const urgent = isUrgent(email);
+  if (!job && !urgent) return undefined;
+  return (
+    <>
+      {urgent && <Tag tone="danger">Urgent</Tag>}
+      {job}
+    </>
+  );
 }
 
 export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "success" | "danger" }) {

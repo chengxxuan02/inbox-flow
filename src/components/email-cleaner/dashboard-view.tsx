@@ -1,25 +1,20 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Briefcase, FileText, PenLine, Reply, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Briefcase, FileText, PenLine, Reply, Tag as TagIcon, type LucideIcon } from "lucide-react";
 
-import { EmailRow, jobStatusBadge } from "@/components/email-cleaner/email-row";
+import { EmailRow, statusBadges } from "@/components/email-cleaner/email-row";
 import { Button } from "@/components/ui/button";
 import type { EmailMessage } from "@/lib/email-data";
 import { emailsInGroup, type DashboardGroup } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
-const groups: {
-  id: DashboardGroup;
-  label: string;
-  description: string;
-  empty: string;
-  icon: LucideIcon;
-  link?: "jobs" | "promotions";
-}[] = [
-  { id: "work", label: "Work", description: "Colleagues, projects, and team updates", empty: "No work emails.", icon: Briefcase },
-  { id: "jobs", label: "Job applications", description: "Invitations, rejections, and application updates", empty: "No job application emails.", icon: FileText, link: "jobs" },
+// Each group's id is also the `view` search value of the page it opens.
+const groups: { id: DashboardGroup; label: string; description: string; empty: string; icon: LucideIcon }[] = [
+  { id: "urgent", label: "Urgent", description: "Replies that can’t wait", empty: "Nothing urgent right now.", icon: AlertTriangle },
   { id: "needsReply", label: "Needs reply", description: "People waiting to hear back from you", empty: "You’re all caught up on replies.", icon: Reply },
-  { id: "promotions", label: "Promotions", description: "Offers, newsletters, and advertisements", empty: "No promotions.", icon: TagIcon, link: "promotions" },
+  { id: "work", label: "Work", description: "Colleagues, projects, and team updates", empty: "No work emails.", icon: Briefcase },
+  { id: "jobs", label: "Job applications", description: "Invitations, rejections, and application updates", empty: "No job application emails.", icon: FileText },
+  { id: "promotions", label: "Promotions", description: "Offers, newsletters, and advertisements", empty: "No promotions.", icon: TagIcon },
   { id: "drafts", label: "Drafts", description: "Messages you started but haven’t sent", empty: "No drafts.", icon: PenLine },
 ];
 
@@ -37,7 +32,12 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
 
   const data = groups.map((group) => {
     const items = emailsInGroup(emails, group.id);
-    return { ...group, items, unread: items.filter((email) => email.unread).length };
+    return {
+      ...group,
+      items,
+      unread: items.filter((email) => email.unread).length,
+      alert: group.id === "urgent" && items.length > 0,
+    };
   });
   const max = Math.max(1, ...data.map((group) => group.items.length));
 
@@ -53,41 +53,42 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        An overview of the emails that matter most: work, job applications, replies you owe, promotions, and drafts.
+        An overview of the emails that matter most. Select any group to open it.
       </p>
 
-      <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Group totals">
-        {data.map((group) => {
-          const body = (
-            <>
-              <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                <group.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{group.label}</span>
-              </span>
-              <span className="mt-3 block text-3xl font-semibold tabular-nums tracking-tight text-foreground">{group.items.length}</span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {group.id === "drafts" ? "Not sent yet" : `${group.unread} unread`}
-              </span>
-            </>
-          );
-          const className = "block rounded-lg border bg-card p-4";
-          return group.link ? (
-            <Link
-              key={group.id}
-              to="/"
-              search={{ view: group.link }}
-              className={cn(className, "transition-colors hover:bg-accent")}
-              data-testid={`stat-${group.id}`}
-            >
-              {body}
-            </Link>
-          ) : (
-            <div key={group.id} className={className} data-testid={`stat-${group.id}`}>
-              {body}
-            </div>
-          );
-        })}
-      </section>
+      <nav className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3" aria-label="Dashboard groups">
+        {data.map((group) => (
+          <Link
+            key={group.id}
+            to="/"
+            search={{ view: group.id }}
+            data-testid={`stat-${group.id}`}
+            className={cn(
+              "block rounded-lg border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              group.alert
+                ? "border-destructive bg-destructive-soft text-destructive hover:bg-destructive-soft/70"
+                : "bg-card hover:bg-accent",
+            )}
+          >
+            <span className={cn("flex items-center gap-2 text-sm", group.alert ? "font-medium" : "text-muted-foreground")}>
+              <group.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{group.label}</span>
+            </span>
+            <span className={cn("mt-3 block text-3xl font-semibold tabular-nums tracking-tight", !group.alert && "text-foreground")}>
+              {group.items.length}
+            </span>
+            <span className={cn("mt-1 block text-xs", !group.alert && "text-muted-foreground")}>
+              {group.id === "urgent"
+                ? group.alert
+                  ? "Reply as soon as you can"
+                  : "Nothing urgent"
+                : group.id === "drafts"
+                  ? "Not sent yet"
+                  : `${group.unread} unread`}
+            </span>
+          </Link>
+        ))}
+      </nav>
 
       <section className="mt-4 rounded-lg border bg-card p-5" aria-labelledby="breakdown-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,26 +98,29 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary/25" aria-hidden="true" />Read</span>
           </div>
         </div>
-        <ul className="mt-5 space-y-4">
+        <ul className="mt-5 space-y-2">
           {data.map((group) => {
             const read = group.items.length - group.unread;
             return (
-              <li key={group.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[9rem_minmax(0,1fr)_2rem]">
-                <span className="truncate text-sm">{group.label}</span>
-                <span className="text-right text-sm font-medium tabular-nums sm:order-last">{group.items.length}</span>
-                <div
-                  className="col-span-2 flex h-3 overflow-hidden rounded-sm bg-muted sm:col-span-1"
-                  role="img"
+              <li key={group.id}>
+                <Link
+                  to="/"
+                  search={{ view: group.id }}
                   aria-label={`${group.label}: ${group.items.length} emails, ${group.unread} unread`}
+                  className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent sm:grid-cols-[9rem_minmax(0,1fr)_2rem]"
                 >
-                  <div className="bg-primary" style={{ width: `${(group.unread / max) * 100}%` }} />
-                  <div className="bg-primary/25" style={{ width: `${(read / max) * 100}%` }} />
-                </div>
+                  <span className={cn("truncate text-sm", group.alert && "font-medium text-destructive")}>{group.label}</span>
+                  <span className="text-right text-sm font-medium tabular-nums sm:order-last">{group.items.length}</span>
+                  <span className="col-span-2 flex h-3 overflow-hidden rounded-sm bg-muted sm:col-span-1" aria-hidden="true">
+                    <span className={group.alert ? "bg-destructive" : "bg-primary"} style={{ width: `${(group.unread / max) * 100}%` }} />
+                    <span className={group.alert ? "bg-destructive/35" : "bg-primary/25"} style={{ width: `${(read / max) * 100}%` }} />
+                  </span>
+                </Link>
               </li>
             );
           })}
         </ul>
-        <p className="mt-5 text-xs text-muted-foreground">An email that needs a reply is also counted in its own group.</p>
+        <p className="mt-4 text-xs text-muted-foreground">Urgent and Needs reply emails are also counted in their own group.</p>
       </section>
 
       {!autoSortAds && unsortedAdCount > 0 && (
@@ -140,24 +144,31 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
           const shown = isExpanded ? group.items : group.items.slice(0, PREVIEW_COUNT);
           const hidden = group.items.length - PREVIEW_COUNT;
           return (
-            <section key={group.id} className="overflow-hidden rounded-lg border bg-card" aria-label={group.label}>
+            <section
+              key={group.id}
+              className={cn("overflow-hidden rounded-lg border bg-card", group.alert && "border-destructive")}
+              aria-label={group.label}
+            >
               <div className="flex items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5">
                 <div className="min-w-0">
-                  <h2 className="text-sm font-medium">{group.label}</h2>
+                  <h2 className={cn("flex items-center gap-2 text-sm font-medium", group.alert && "text-destructive")}>
+                    {group.alert && <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    {group.label}
+                  </h2>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{group.description}</p>
                 </div>
-                {group.link && (
-                  <Button asChild variant="ghost" size="sm" className="shrink-0">
-                    <Link to="/" search={{ view: group.link }}>{group.link === "promotions" ? "Manage" : "View all"}</Link>
-                  </Button>
-                )}
+                <Button asChild variant="ghost" size="sm" className="shrink-0">
+                  <Link to="/" search={{ view: group.id }} aria-label={`Open ${group.label}`}>
+                    {group.id === "promotions" ? "Manage" : "View all"}
+                  </Link>
+                </Button>
               </div>
               {group.items.length === 0 ? (
                 <p className="px-5 py-8 text-center text-sm text-muted-foreground">{group.empty}</p>
               ) : (
                 <ul>
                   {shown.map((email) => (
-                    <EmailRow key={email.id} email={email} onOpen={onOpenEmail} showSnippet={false} badges={jobStatusBadge(email)} />
+                    <EmailRow key={email.id} email={email} onOpen={onOpenEmail} showSnippet={false} badges={statusBadges(email)} />
                   ))}
                 </ul>
               )}
@@ -172,6 +183,54 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
           );
         })}
       </div>
+    </div>
+  );
+}
+
+interface GroupViewProps {
+  group: DashboardGroup;
+  emails: EmailMessage[];
+  onOpenEmail: (id: string) => void;
+}
+
+/** The full list for a dashboard group that has no dedicated page of its own. */
+export function GroupView({ group, emails, onOpenEmail }: GroupViewProps) {
+  const meta = groups.find((item) => item.id === group);
+  if (!meta) return null;
+  const items = emailsInGroup(emails, group);
+  const alert = group === "urgent" && items.length > 0;
+
+  return (
+    <div>
+      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3 text-muted-foreground">
+        <Link to="/" search={{}}>
+          <ArrowLeft aria-hidden="true" />
+          Dashboard
+        </Link>
+      </Button>
+      <h1 className={cn("flex items-center gap-2.5 text-2xl font-semibold tracking-tight", alert && "text-destructive")}>
+        {alert && <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden="true" />}
+        {meta.label}
+      </h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{meta.description}</p>
+
+      {alert && (
+        <p className="mt-5 rounded-md border border-destructive bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive" role="alert">
+          {items.length} {items.length === 1 ? "email needs" : "emails need"} an urgent reply.
+        </p>
+      )}
+
+      <section className={cn("mt-5 overflow-hidden rounded-lg border bg-card", alert && "border-destructive")} aria-label={`${meta.label} emails`}>
+        {items.length === 0 ? (
+          <p className="px-6 py-14 text-center text-sm text-muted-foreground">{meta.empty}</p>
+        ) : (
+          <ul>
+            {items.map((email) => (
+              <EmailRow key={email.id} email={email} onOpen={onOpenEmail} badges={statusBadges(email)} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

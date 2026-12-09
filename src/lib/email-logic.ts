@@ -56,10 +56,18 @@ export function moveToCategory(
   );
 }
 
-export type DashboardGroup = "work" | "jobs" | "needsReply" | "promotions" | "drafts";
+/** Urgent only while a reply is still owed; spam is never urgent. */
+export function isUrgent(email: EmailMessage): boolean {
+  return email.urgent && email.needsReply && email.category !== "spam";
+}
+
+export type DashboardGroup = "urgent" | "work" | "jobs" | "needsReply" | "promotions" | "drafts";
 
 /** "Needs reply" cuts across the other groups; spam is never counted in it. */
 export function emailsInGroup(emails: EmailMessage[], group: DashboardGroup): EmailMessage[] {
+  if (group === "urgent") {
+    return emails.filter((email) => isUrgent(email));
+  }
   if (group === "needsReply") {
     return emails.filter((email) => email.needsReply && email.category !== "spam");
   }

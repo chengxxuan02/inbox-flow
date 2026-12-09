@@ -20,9 +20,11 @@ import {
 } from "@/components/ui/sidebar";
 import { categoryLabels, type EmailMessage } from "@/lib/email-data";
 import { displaySender } from "@/components/email-cleaner/email-row";
+import { isUrgent } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
 export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam";
+export type PageView = WorkspaceView | "urgent" | "work" | "needsReply" | "drafts";
 
 const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -32,7 +34,7 @@ const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
 ];
 
 interface AppSidebarProps {
-  view: WorkspaceView;
+  view: PageView;
   emails: EmailMessage[];
   account: string;
   providerName: string;
@@ -139,6 +141,7 @@ export function AppSidebar({ view, emails, account, providerName, openEmailId, o
                       <span className="mt-1 block text-xs text-muted-foreground">
                         {categoryLabels[email.category]}
                         {email.needsReply && email.category !== "spam" ? " · Needs reply" : ""}
+                        {isUrgent(email) && <span className="font-medium text-destructive"> · Urgent</span>}
                       </span>
                     </button>
                   </li>
