@@ -53,8 +53,8 @@ export function ConnectScreen({ onConnect }: ConnectScreenProps) {
           <div className="mt-10 space-y-6">
             {[
               { icon: Link2, title: "Connect your email", text: "Start with a secure connection to your provider." },
-              { icon: ListFilter, title: "Review by category", text: "See priority messages, promotions, and spam separately." },
-              { icon: Trash2, title: "Clean up on your terms", text: "Keep useful offers and clear spam after a quick review." },
+              { icon: ListFilter, title: "See what matters", text: "A dashboard for work, job applications, replies you owe, and promotions." },
+              { icon: Trash2, title: "Clean up on your terms", text: "Sort advertisements automatically, keep useful offers, and clear spam." },
             ].map((item) => (
               <div key={item.title} className="flex gap-4">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-card">

@@ -4,3 +4,10 @@
 - [x] Add category review, search, selection, and promotion protection
 - [x] Add spam cleanup with confirmation and sample-data reset
 - [x] Verify the main flow and responsive layout
+
+# Site structure update
+
+- [x] Sidebar listing all emails
+- [x] Dashboard for work, job applications, needs reply, and promotions
+- [x] Automatic advertisement sorting in Promotions
+- [x] Verify the new flow in the running app

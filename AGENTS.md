@@ -1,3 +1,9 @@
+# Project rules
+
+- Inbox state lives in `src/components/email-cleaner/workspace.tsx`; views receive data and callbacks as props. Why: one source of truth while the app is frontend-only.
+- Automatic advertisement sorting is derived (`applyAdvertisementSorting` in `src/lib/email-logic.ts`), never written into stored emails. Why: turning it off must restore every email's place.
+- The active view is the optional `view` search param on `/`. Why: keeps views linkable without extra routes that would lose the in-memory inbox.
+
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting

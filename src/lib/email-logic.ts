@@ -1,4 +1,4 @@
-import type { EmailMessage } from "./email-data";
+import type { EmailCategory, EmailMessage } from "./email-data";
 
 export function clearSpam(emails: EmailMessage[]): EmailMessage[] {
   return emails.filter((email) => email.category !== "spam");
@@ -12,4 +12,56 @@ export function setPromotionKept(
   return emails.map((email) =>
     email.id === id && email.category === "promotions" ? { ...email, kept } : email,
   );
+}
+
+const advertisementPattern =
+  /(\d+% off|\bsales?\b|\bdeals?\b|\bsave \d+%|\blimited time\b|\bearly access\b|\bfree gift\b|\bshop\b)/i;
+
+/** Only promotions and uncategorised email can be advertisements; work, job and spam email never are. */
+export function looksLikeAdvertisement(email: EmailMessage): boolean {
+  if (email.notAdvertisement) return false;
+  if (email.category !== "promotions" && email.category !== "other") return false;
+  return advertisementPattern.test(`${email.subject} ${email.snippet}`);
+}
+
+/**
+ * With automatic sorting on, advertisement emails are filed under Promotions and
+ * labelled as advertisements. With it off, every email stays where it is.
+ */
+export function applyAdvertisementSorting(emails: EmailMessage[], enabled: boolean): EmailMessage[] {
+  if (!enabled) return emails;
+  return emails.map((email) =>
+    looksLikeAdvertisement(email)
+      ? { ...email, category: "promotions", advertisement: true }
+      : email,
+  );
+}
+
+export function moveToCategory(
+  emails: EmailMessage[],
+  ids: Set<string>,
+  category: EmailCategory,
+): EmailMessage[] {
+  return emails.map((email) =>
+    ids.has(email.id)
+      ? {
+          ...email,
+          category,
+          kept: category === "promotions" ? email.kept : false,
+          needsReply: category === "spam" ? false : email.needsReply,
+          // A manual choice wins over automatic sorting.
+          notAdvertisement: category === "promotions" ? email.notAdvertisement : true,
+        }
+      : email,
+  );
+}
+
+export type DashboardGroup = "work" | "jobs" | "needsReply" | "promotions";
+
+/** "Needs reply" cuts across the other groups; spam is never counted in it. */
+export function emailsInGroup(emails: EmailMessage[], group: DashboardGroup): EmailMessage[] {
+  if (group === "needsReply") {
+    return emails.filter((email) => email.needsReply && email.category !== "spam");
+  }
+  return emails.filter((email) => email.category === group);
 }

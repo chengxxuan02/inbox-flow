@@ -2,21 +2,25 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ConnectScreen } from "@/components/email-cleaner/connect-screen";
-import { InboxDashboard } from "@/components/email-cleaner/inbox-dashboard";
+import { Workspace } from "@/components/email-cleaner/workspace";
 import type { EmailProvider } from "@/lib/email-data";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { view?: string } => {
+    const view = search["view"];
+    return typeof view === "string" ? { view } : {};
+  },
   head: () => ({
     meta: [
       { title: "EmailCleaner — Clear clutter, keep what matters" },
       {
         name: "description",
-        content: "Review priority emails, keep useful promotions, and clear spam with EmailCleaner.",
+        content: "See work, job application, and reply-needed emails at a glance, sort advertisements automatically, and clear spam.",
       },
       { property: "og:title", content: "EmailCleaner — Clear clutter, keep what matters" },
       {
         property: "og:description",
-        content: "Explore a simple inbox cleanup flow with priority review, protected promotions, and spam cleanup.",
+        content: "A dashboard for the emails that matter, automatic advertisement sorting, and simple spam cleanup.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -27,9 +31,11 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [provider, setProvider] = useState<EmailProvider | null>(null);
+  const search = Route.useSearch();
+  const view = search.view === "promotions" || search.view === "spam" ? search.view : "dashboard";
 
   return provider ? (
-    <InboxDashboard provider={provider} onDisconnect={() => setProvider(null)} />
+    <Workspace provider={provider} view={view} onDisconnect={() => setProvider(null)} />
   ) : (
     <ConnectScreen onConnect={setProvider} />
   );
