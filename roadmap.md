@@ -11,3 +11,9 @@
 - [x] Dashboard for work, job applications, needs reply, and promotions
 - [x] Automatic advertisement sorting in Promotions
 - [x] Verify the new flow in the running app
+
+# Dashboard and category additions
+
+- [x] Drafts on the dashboard
+- [x] Job applications page with invitations and rejections
+- [x] Group promotions by company

@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, RotateCcw, X } from "lucide-react";
 import { AppSidebar, type WorkspaceView } from "@/components/email-cleaner/app-sidebar";
 import { DashboardView } from "@/components/email-cleaner/dashboard-view";
 import { EmailDetail } from "@/components/email-cleaner/email-detail";
+import { JobsView } from "@/components/email-cleaner/jobs-view";
 import { PromotionsView } from "@/components/email-cleaner/promotions-view";
 import { SpamView } from "@/components/email-cleaner/spam-view";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
   // Stored emails never carry the automatic advertisement sorting; it is applied on top.
   const [storedEmails, setStoredEmails] = useState<EmailMessage[]>(sampleEmails);
   const [autoSortAds, setAutoSortAds] = useState(false);
+  const [groupedByCompany, setGroupedByCompany] = useState(false);
   const [openEmailId, setOpenEmailId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
@@ -91,6 +93,12 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
     );
   };
 
+  const discardDraft = (email: EmailMessage) => {
+    setOpenEmailId(null);
+    setStoredEmails((current) => current.filter((item) => item.id !== email.id));
+    setNotice(`Your draft to ${email.sender} was discarded.`);
+  };
+
   const confirmClearSpam = () => {
     const count = emails.filter((email) => email.category === "spam").length;
     setStoredEmails((current) => clearSpam(current));
@@ -100,6 +108,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
   const resetSample = () => {
     setStoredEmails(sampleEmails);
     setAutoSortAds(false);
+    setGroupedByCompany(false);
     setOpenEmailId(null);
     setNotice("The sample inbox has been restored.");
   };
@@ -150,12 +159,15 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
             {view === "dashboard" && (
               <DashboardView emails={emails} autoSortAds={autoSortAds} unsortedAdCount={unsortedAdCount} onOpenEmail={openEmailById} />
             )}
+            {view === "jobs" && <JobsView emails={emails} onOpenEmail={openEmailById} />}
             {view === "promotions" && (
               <PromotionsView
                 emails={emails}
                 autoSortAds={autoSortAds}
                 detectedAdCount={detectedAdCount}
                 unsortedAdCount={unsortedAdCount}
+                groupedByCompany={groupedByCompany}
+                onGroupedByCompanyChange={setGroupedByCompany}
                 onAutoSortChange={changeAutoSort}
                 onOpenEmail={openEmailById}
                 onToggleKept={toggleKept}
@@ -177,6 +189,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
         onMove={move}
         onToggleNeedsReply={toggleNeedsReply}
         onToggleKept={toggleKept}
+        onDiscardDraft={discardDraft}
       />
     </SidebarProvider>
   );

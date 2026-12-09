@@ -1,6 +1,6 @@
-import { Bookmark, BookmarkCheck, Check, Reply } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, Reply, Trash2 } from "lucide-react";
 
-import { Tag } from "@/components/email-cleaner/email-row";
+import { Tag, jobStatusBadge } from "@/components/email-cleaner/email-row";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -15,9 +15,11 @@ interface EmailDetailProps {
   onMove: (email: EmailMessage, category: EmailCategory) => void;
   onToggleNeedsReply: (email: EmailMessage) => void;
   onToggleKept: (email: EmailMessage) => void;
+  onDiscardDraft: (email: EmailMessage) => void;
 }
 
-export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onToggleKept }: EmailDetailProps) {
+export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onToggleKept, onDiscardDraft }: EmailDetailProps) {
+  const isDraft = email?.category === "drafts";
   return (
     <Dialog open={email !== null} onOpenChange={(open) => !open && onClose()}>
       {email && (
@@ -25,13 +27,14 @@ export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onTogg
           <DialogHeader>
             <DialogTitle className="pr-6 leading-snug">{email.subject}</DialogTitle>
             <DialogDescription>
-              {email.sender} · {email.senderEmail} · {email.receivedAt}
+              {isDraft ? "Draft to " : ""}{email.sender} · {email.senderEmail} · {email.receivedAt}
             </DialogDescription>
           </DialogHeader>
 
-          {(email.needsReply || email.advertisement || email.kept) && (
+          {(email.needsReply || email.advertisement || email.kept || jobStatusBadge(email)) && (
             <div className="flex flex-wrap gap-1.5">
               {email.needsReply && email.category !== "spam" && <Tag>Needs reply</Tag>}
+              {jobStatusBadge(email)}
               {email.advertisement && <Tag>Advertisement</Tag>}
               {email.kept && <Tag tone="success">Kept</Tag>}
             </div>
@@ -39,6 +42,15 @@ export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onTogg
 
           <p className="rounded-md border bg-background p-4 text-sm leading-6">{email.snippet}</p>
 
+          {isDraft ? (
+            <div className="flex items-center justify-between gap-3 border-t pt-4">
+              <p className="text-sm text-muted-foreground">This draft hasn’t been sent.</p>
+              <Button variant="outline" size="sm" onClick={() => onDiscardDraft(email)}>
+                <Trash2 aria-hidden="true" />
+                Discard draft
+              </Button>
+            </div>
+          ) : (
           <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1.5">
               <Label htmlFor="email-category" className="text-xs text-muted-foreground">Category</Label>
@@ -68,6 +80,7 @@ export function EmailDetail({ email, onClose, onMove, onToggleNeedsReply, onTogg
               )}
             </div>
           </div>
+          )}
         </DialogContent>
       )}
     </Dialog>

@@ -5,6 +5,8 @@ import {
   applyAdvertisementSorting,
   clearSpam,
   emailsInGroup,
+  groupByCompany,
+  jobStatusOf,
   moveToCategory,
   setPromotionKept,
 } from "./email-logic";
@@ -87,5 +89,57 @@ describe("dashboard groups", () => {
     const moved = moveToCategory(sampleEmails, new Set(["other-sam"]), "spam");
 
     expect(emailsInGroup(moved, "needsReply").some((email) => email.id === "other-sam")).toBe(false);
+  });
+});
+
+describe("drafts", () => {
+  it("shows drafts in their own dashboard group and nowhere else", () => {
+    const drafts = emailsInGroup(sampleEmails, "drafts").map((email) => email.id);
+
+    expect(drafts).toEqual(["draft-lumen", "draft-jordan", "draft-landlord"]);
+    expect(emailsInGroup(sampleEmails, "jobs").some((email) => email.id === "draft-lumen")).toBe(false);
+  });
+});
+
+describe("job application status", () => {
+  const statusOf = (id: string) => {
+    const email = sampleEmails.find((item) => item.id === id);
+    if (!email) throw new Error(`missing ${id}`);
+    return jobStatusOf(email);
+  };
+
+  it("recognises interview invitations", () => {
+    expect(statusOf("jobs-lumen")).toBe("invitation");
+    expect(statusOf("jobs-priya")).toBe("invitation");
+  });
+
+  it("recognises rejections", () => {
+    expect(statusOf("jobs-kestrel")).toBe("rejection");
+    expect(statusOf("jobs-farrow")).toBe("rejection");
+  });
+
+  it("treats a rejection that mentions an interview as a rejection", () => {
+    const email = sampleEmails.find((item) => item.id === "jobs-lumen");
+    if (!email) throw new Error("missing jobs-lumen");
+
+    expect(jobStatusOf({ ...email, snippet: "Thank you for the interview. Unfortunately we chose another candidate." })).toBe("rejection");
+  });
+
+  it("leaves confirmations and job alerts as other updates", () => {
+    expect(statusOf("jobs-linkedin")).toBe("update");
+    expect(statusOf("jobs-indeed")).toBe("update");
+  });
+});
+
+describe("grouping promotions by company", () => {
+  it("puts emails from the same company together, largest group first", () => {
+    const promotions = sampleEmails.filter((email) => email.category === "promotions");
+
+    const groups = groupByCompany(promotions);
+    const muji = groups.find((group) => group.company === "MUJI");
+
+    expect(muji?.emails.map((email) => email.id)).toEqual(["promo-muji", "promo-muji-2"]);
+    expect(groups[0]?.emails.length).toBe(2);
+    expect(groups.reduce((total, group) => total + group.emails.length, 0)).toBe(promotions.length);
   });
 });

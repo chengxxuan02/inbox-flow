@@ -1,16 +1,19 @@
-import { Bookmark, BookmarkCheck, Megaphone } from "lucide-react";
+import { Bookmark, BookmarkCheck, Building2, Megaphone } from "lucide-react";
 
 import { EmailRow, Tag } from "@/components/email-cleaner/email-row";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { EmailMessage } from "@/lib/email-data";
+import { groupByCompany } from "@/lib/email-logic";
 
 interface PromotionsViewProps {
   emails: EmailMessage[];
   autoSortAds: boolean;
   detectedAdCount: number;
   unsortedAdCount: number;
+  groupedByCompany: boolean;
+  onGroupedByCompanyChange: (enabled: boolean) => void;
   onAutoSortChange: (enabled: boolean) => void;
   onOpenEmail: (id: string) => void;
   onToggleKept: (email: EmailMessage) => void;
@@ -22,6 +25,8 @@ export function PromotionsView({
   autoSortAds,
   detectedAdCount,
   unsortedAdCount,
+  groupedByCompany,
+  onGroupedByCompanyChange,
   onAutoSortChange,
   onOpenEmail,
   onToggleKept,
@@ -30,6 +35,7 @@ export function PromotionsView({
   const promotions = emails.filter((email) => email.category === "promotions");
   const advertisements = promotions.filter((email) => email.advertisement);
   const others = promotions.filter((email) => !email.advertisement);
+  const companies = groupByCompany(promotions);
   const keptCount = promotions.filter((email) => email.kept).length;
 
   const renderList = (items: EmailMessage[]) => (
@@ -111,12 +117,38 @@ export function PromotionsView({
         </p>
       </section>
 
+      <section className="mt-4 rounded-lg border bg-card p-5" aria-label="Group by company">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+          <div className="flex min-w-0 gap-3">
+            <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="min-w-0">
+              <Label htmlFor="group-by-company" className="text-sm font-medium">Group emails from the same company</Label>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {groupedByCompany
+                  ? `${promotions.length} ${promotions.length === 1 ? "promotion" : "promotions"} from ${companies.length} ${companies.length === 1 ? "company" : "companies"}.`
+                  : "See every promotion from one company together instead of in separate rows."}
+              </p>
+            </div>
+          </div>
+          <Switch id="group-by-company" checked={groupedByCompany} onCheckedChange={onGroupedByCompanyChange} />
+        </div>
+      </section>
+
       <p className="mt-4 text-sm text-muted-foreground">
         <span className="font-medium text-foreground">{keptCount} kept.</span> Kept promotions stay in your inbox during spam cleanup.
       </p>
 
       {promotions.length === 0 ? (
         <div className="mt-4 rounded-lg border bg-card px-6 py-14 text-center text-sm text-muted-foreground">No promotions to review right now.</div>
+      ) : groupedByCompany ? (
+        <div data-testid="company-groups">
+          {companies.map((group) => (
+            <section key={group.company} className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label={`Emails from ${group.company}`}>
+              <SectionHeader title={group.company} count={group.emails.length} />
+              {renderList(group.emails)}
+            </section>
+          ))}
+        </div>
       ) : autoSortAds ? (
         <>
           <section className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label="Advertisements">

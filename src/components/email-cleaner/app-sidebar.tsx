@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, Mail, ShieldAlert, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import { FileText, LayoutDashboard, Mail, ShieldAlert, Tag as TagIcon, type LucideIcon } from "lucide-react";
 
 import {
   Sidebar,
@@ -19,12 +19,14 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { categoryLabels, type EmailMessage } from "@/lib/email-data";
+import { displaySender } from "@/components/email-cleaner/email-row";
 import { cn } from "@/lib/utils";
 
-export type WorkspaceView = "dashboard" | "promotions" | "spam";
+export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam";
 
 const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "jobs", label: "Job applications", icon: FileText },
   { id: "promotions", label: "Promotions", icon: TagIcon },
   { id: "spam", label: "Spam", icon: ShieldAlert },
 ];
@@ -44,6 +46,7 @@ export function AppSidebar({ view, emails, account, providerName, openEmailId, o
 
   const counts: Record<WorkspaceView, number | null> = {
     dashboard: null,
+    jobs: emails.filter((email) => email.category === "jobs").length,
     promotions: emails.filter((email) => email.category === "promotions").length,
     spam: emails.filter((email) => email.category === "spam").length,
   };
@@ -128,7 +131,7 @@ export function AppSidebar({ view, emails, account, providerName, openEmailId, o
                       <span className="flex items-center gap-2">
                         {email.unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}
                         <span className={cn("min-w-0 flex-1 truncate text-sm", email.unread ? "font-semibold" : "font-medium")}>
-                          {email.sender}
+                          {displaySender(email)}
                         </span>
                         <span className="shrink-0 text-xs text-muted-foreground">{email.receivedAt}</span>
                       </span>

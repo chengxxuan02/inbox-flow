@@ -1,17 +1,26 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Briefcase, FileText, Reply, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import { ArrowRight, Briefcase, FileText, PenLine, Reply, Tag as TagIcon, type LucideIcon } from "lucide-react";
 
-import { EmailRow } from "@/components/email-cleaner/email-row";
+import { EmailRow, jobStatusBadge } from "@/components/email-cleaner/email-row";
 import { Button } from "@/components/ui/button";
 import type { EmailMessage } from "@/lib/email-data";
 import { emailsInGroup, type DashboardGroup } from "@/lib/email-logic";
+import { cn } from "@/lib/utils";
 
-const groups: { id: DashboardGroup; label: string; description: string; empty: string; icon: LucideIcon }[] = [
+const groups: {
+  id: DashboardGroup;
+  label: string;
+  description: string;
+  empty: string;
+  icon: LucideIcon;
+  link?: "jobs" | "promotions";
+}[] = [
   { id: "work", label: "Work", description: "Colleagues, projects, and team updates", empty: "No work emails.", icon: Briefcase },
-  { id: "jobs", label: "Job applications", description: "Recruiters, interviews, and application updates", empty: "No job application emails.", icon: FileText },
+  { id: "jobs", label: "Job applications", description: "Invitations, rejections, and application updates", empty: "No job application emails.", icon: FileText, link: "jobs" },
   { id: "needsReply", label: "Needs reply", description: "People waiting to hear back from you", empty: "You’re all caught up on replies.", icon: Reply },
-  { id: "promotions", label: "Promotions", description: "Offers, newsletters, and advertisements", empty: "No promotions.", icon: TagIcon },
+  { id: "promotions", label: "Promotions", description: "Offers, newsletters, and advertisements", empty: "No promotions.", icon: TagIcon, link: "promotions" },
+  { id: "drafts", label: "Drafts", description: "Messages you started but haven’t sent", empty: "No drafts.", icon: PenLine },
 ];
 
 const PREVIEW_COUNT = 3;
@@ -44,20 +53,40 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        An overview of the emails that matter most: work, job applications, replies you owe, and promotions.
+        An overview of the emails that matter most: work, job applications, replies you owe, promotions, and drafts.
       </p>
 
-      <section className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Group totals">
-        {data.map((group) => (
-          <div key={group.id} className="rounded-lg border bg-card p-4" data-testid={`stat-${group.id}`}>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <group.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{group.label}</span>
+      <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label="Group totals">
+        {data.map((group) => {
+          const body = (
+            <>
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <group.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{group.label}</span>
+              </span>
+              <span className="mt-3 block text-3xl font-semibold tabular-nums tracking-tight text-foreground">{group.items.length}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {group.id === "drafts" ? "Not sent yet" : `${group.unread} unread`}
+              </span>
+            </>
+          );
+          const className = "block rounded-lg border bg-card p-4";
+          return group.link ? (
+            <Link
+              key={group.id}
+              to="/"
+              search={{ view: group.link }}
+              className={cn(className, "transition-colors hover:bg-accent")}
+              data-testid={`stat-${group.id}`}
+            >
+              {body}
+            </Link>
+          ) : (
+            <div key={group.id} className={className} data-testid={`stat-${group.id}`}>
+              {body}
             </div>
-            <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight">{group.items.length}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{group.unread} unread</p>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       <section className="mt-4 rounded-lg border bg-card p-5" aria-labelledby="breakdown-title">
@@ -117,9 +146,9 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
                   <h2 className="text-sm font-medium">{group.label}</h2>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{group.description}</p>
                 </div>
-                {group.id === "promotions" && (
+                {group.link && (
                   <Button asChild variant="ghost" size="sm" className="shrink-0">
-                    <Link to="/" search={{ view: "promotions" }}>Manage</Link>
+                    <Link to="/" search={{ view: group.link }}>{group.link === "promotions" ? "Manage" : "View all"}</Link>
                   </Button>
                 )}
               </div>
@@ -128,7 +157,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, onOpenEmai
               ) : (
                 <ul>
                   {shown.map((email) => (
-                    <EmailRow key={email.id} email={email} onOpen={onOpenEmail} showSnippet={false} />
+                    <EmailRow key={email.id} email={email} onOpen={onOpenEmail} showSnippet={false} badges={jobStatusBadge(email)} />
                   ))}
                 </ul>
               )}

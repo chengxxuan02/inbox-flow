@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [provider, setProvider] = useState<EmailProvider | null>(null);
   const search = Route.useSearch();
-  const view = search.view === "promotions" || search.view === "spam" ? search.view : "dashboard";
+  const view = search.view === "jobs" || search.view === "promotions" || search.view === "spam" ? search.view : "dashboard";
 
   return provider ? (
     <Workspace provider={provider} view={view} onDisconnect={() => setProvider(null)} />

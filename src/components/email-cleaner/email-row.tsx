@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { EmailMessage } from "@/lib/email-data";
+import { jobStatusOf } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
 interface EmailRowProps {
@@ -22,7 +23,7 @@ export function EmailRow({ email, onOpen, badges, actions, showSnippet = true }:
       >
         <span className="flex items-center gap-2">
           {email.unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}
-          <span className={cn("truncate text-sm", email.unread ? "font-semibold" : "font-medium")}>{email.sender}</span>
+          <span className={cn("truncate text-sm", email.unread ? "font-semibold" : "font-medium")}>{displaySender(email)}</span>
           <span className="shrink-0 text-xs text-muted-foreground">{email.receivedAt}</span>
         </span>
         <span className="mt-1 block truncate text-sm">{email.subject}</span>
@@ -32,6 +33,16 @@ export function EmailRow({ email, onOpen, badges, actions, showSnippet = true }:
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </li>
   );
+}
+
+export function displaySender(email: EmailMessage) {
+  return email.category === "drafts" ? `To: ${email.sender}` : email.sender;
+}
+
+export function jobStatusBadge(email: EmailMessage): ReactNode {
+  const status = jobStatusOf(email);
+  if (email.category !== "jobs" || status === "update") return undefined;
+  return <Tag tone={status === "invitation" ? "success" : "danger"}>{status === "invitation" ? "Invitation" : "Rejection"}</Tag>;
 }
 
 export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "success" | "danger" }) {

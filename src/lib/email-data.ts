@@ -1,4 +1,4 @@
-export type EmailCategory = "work" | "jobs" | "promotions" | "spam" | "other";
+export type EmailCategory = "work" | "jobs" | "promotions" | "spam" | "other" | "drafts";
 export type EmailProvider = "Gmail" | "Outlook" | "Yahoo Mail";
 
 export interface EmailMessage {
@@ -26,6 +26,7 @@ export const categoryLabels: Record<EmailCategory, string> = {
   promotions: "Promotions",
   spam: "Spam",
   other: "Other",
+  drafts: "Drafts",
 };
 
 type Seed = Pick<
@@ -306,5 +307,79 @@ export const sampleEmails: EmailMessage[] = [
     snippet: "Your coverage is about to expire. Call now to avoid unexpected repair costs.",
     receivedAt: "Dec 5",
     category: "spam",
+  }),
+  email({
+    id: "jobs-kestrel",
+    sender: "Kestrel Talent",
+    senderEmail: "talent@kestrel.io",
+    subject: "Update on your Product Designer application",
+    snippet: "Thank you for your time. Unfortunately, we have decided to move forward with other candidates for this role.",
+    receivedAt: "Dec 4",
+    category: "jobs",
+    unread: true,
+  }),
+  email({
+    id: "promo-muji-2",
+    sender: "MUJI",
+    senderEmail: "news@muji.com",
+    subject: "New arrivals: storage for the new year",
+    snippet: "Shop stackable boxes, shelving, and desk organizers designed to keep things simple.",
+    receivedAt: "Dec 4",
+    category: "promotions",
+  }),
+  email({
+    id: "other-uniqlo-2",
+    sender: "UNIQLO",
+    senderEmail: "info@mail.uniqlo.com",
+    subject: "Limited time: HEATTECH deals from $9.90",
+    snippet: "Stock up on warm layers this week only. Prices return to normal on Monday.",
+    receivedAt: "Dec 4",
+    category: "other",
+  }),
+  email({
+    id: "jobs-farrow",
+    sender: "Farrow Design",
+    senderEmail: "hiring@farrowdesign.com",
+    subject: "Your application for Design Lead",
+    snippet: "We regret to inform you that the position has been filled. We’ll keep your details on file for future openings.",
+    receivedAt: "Dec 3",
+    category: "jobs",
+  }),
+  email({
+    id: "promo-everlane-2",
+    sender: "Everlane",
+    senderEmail: "hello@everlane.com",
+    subject: "Your winter picks are back in stock",
+    snippet: "The cashmere crew you viewed has returned in three colors. Sizes are going quickly.",
+    receivedAt: "Dec 3",
+    category: "promotions",
+  }),
+  // Drafts: `sender` is the person the draft is addressed to.
+  email({
+    id: "draft-lumen",
+    sender: "Lumen Health Recruiting",
+    senderEmail: "talent@lumenhealth.com",
+    subject: "Re: Interview invitation: Senior Product Designer",
+    snippet: "Thank you for the invitation. I’m available Tuesday after 2pm or Wednesday morning, and",
+    receivedAt: "Edited 9:30 AM",
+    category: "drafts",
+  }),
+  email({
+    id: "draft-jordan",
+    sender: "Jordan Lee",
+    senderEmail: "jordan.lee@northline.co",
+    subject: "Feedback on the onboarding flow",
+    snippet: "Hi Jordan, I went through the new onboarding screens. Overall it reads well. A few notes:",
+    receivedAt: "Edited yesterday",
+    category: "drafts",
+  }),
+  email({
+    id: "draft-landlord",
+    sender: "Harbor Property Management",
+    senderEmail: "office@harborpm.com",
+    subject: "Question about lease renewal",
+    snippet: "Hello, my lease ends in February and I’d like to ask about renewal terms before",
+    receivedAt: "Edited Dec 6",
+    category: "drafts",
   }),
 ];

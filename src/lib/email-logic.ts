@@ -56,7 +56,7 @@ export function moveToCategory(
   );
 }
 
-export type DashboardGroup = "work" | "jobs" | "needsReply" | "promotions";
+export type DashboardGroup = "work" | "jobs" | "needsReply" | "promotions" | "drafts";
 
 /** "Needs reply" cuts across the other groups; spam is never counted in it. */
 export function emailsInGroup(emails: EmailMessage[], group: DashboardGroup): EmailMessage[] {
@@ -64,4 +64,35 @@ export function emailsInGroup(emails: EmailMessage[], group: DashboardGroup): Em
     return emails.filter((email) => email.needsReply && email.category !== "spam");
   }
   return emails.filter((email) => email.category === group);
+}
+
+export type JobStatus = "invitation" | "rejection" | "update";
+
+const rejectionPattern = /unfortunately|regret to inform|not (be )?moving forward|other candidates|position has been filled/i;
+const invitationPattern = /\binterview\b|\binvit(e|ation)\b|\bavailab/i;
+
+/** A rejection that mentions an interview is still a rejection, so it is checked first. */
+export function jobStatusOf(email: EmailMessage): JobStatus {
+  const text = `${email.subject} ${email.snippet}`;
+  if (rejectionPattern.test(text)) return "rejection";
+  if (invitationPattern.test(text)) return "invitation";
+  return "update";
+}
+
+export interface CompanyGroup {
+  company: string;
+  emails: EmailMessage[];
+}
+
+/** Emails from the same sender are grouped; companies with the most emails come first. */
+export function groupByCompany(emails: EmailMessage[]): CompanyGroup[] {
+  const groups = new Map<string, EmailMessage[]>();
+  for (const email of emails) {
+    const existing = groups.get(email.sender);
+    if (existing) existing.push(email);
+    else groups.set(email.sender, [email]);
+  }
+  return [...groups.entries()]
+    .map(([company, items]) => ({ company, emails: items }))
+    .sort((a, b) => b.emails.length - a.emails.length);
 }
