@@ -42,7 +42,7 @@ use the editor.
 - Automation rules are derived like advertisement sorting (`applyAutomations` in `src/lib/automation-logic.ts`); `archivedBy`, `flagged` and `labels` are never stored. Only the user's own archiving sets the stored `archived` flag. Why: switching a rule off must undo it.
 - Smart Inbox filters and the dashboard's handed-over assistant question are optional search params on `/` (`IndexSearch`). Why: charts link to filtered lists without new routes.
 - Undo is a snapshot of the stored emails passed as the second argument of `setNotice` in `workspace.tsx`. Why: one undo path for trash, archive and clean-ups.
-- Clean-up, subscription, insight and smart-category rules live in `src/lib/{cleanup,insights,smart-inbox*}.ts` as pure functions with tests in `src/lib/inboxflow-logic.test.ts`; views only render them.
+- Clean-up, subscription, insight and smart-category rules are pure functions in `src/lib/{cleanup,insights,smart-inbox*}.ts`, tested in `inboxflow-logic.test.ts`; views only render them.
 - The assistant server call is made only after `aiConsent` is true in `workspace.tsx`. Why: the user must opt in before email details reach an AI model.
 - Paid subscriptions are derived from finance emails by `paidSubscriptionsOf` (`src/lib/paid-subscriptions.ts`) and job alerts by `isJobAlert` (`src/lib/email-logic.ts`); neither is stored on the email.
 
@@ -54,5 +54,6 @@ use the editor.
 - `AuthProvider` (`src/hooks/use-auth.tsx`, mounted in `__root.tsx`) holds the only `onAuthStateChange` listener; components read `useAuth()`. Why: a second listener thrashes the router and query cache.
 - Gmail goes through the Gmail App User Connector: declarations in `src/lib/gmail.functions.ts` (all behind `requireSupabaseAuth`), gateway calls in `src/lib/gmail.server.ts`, the encrypted per-user key in `app_user_connections` (service role only, no browser policies). Why: connection keys and provider responses must never reach the browser.
 - Gmail scopes are the single `GOOGLE_MAIL_SCOPES` list, sent at connect and as `requiredScopes` on every call. Why: a grant that predates a scope change must ask for a reconnect instead of failing at Google.
-- Gmail messages become `EmailMessage` only in `gmailToEmail` (`src/lib/gmail-mapping.ts`, run in the browser for the user's time zone); `Workspace` takes them through its `live` prop and never writes back to Gmail. Why: every view keeps working unchanged on real mail.
+- Gmail messages become `EmailMessage` only in `gmailToEmail` (`src/lib/gmail-mapping.ts`, run in the browser for the user's time zone); `Workspace` takes them through its `live` prop. Why: every view keeps working unchanged on real mail.
+- Gmail writes happen only in the `workspace.tsx` effect that diffs stored emails with `gmailChangesBetween` (`src/lib/gmail-sync.ts`); handlers never call Gmail and derived state (rules, ad sorting) is never written. Why: every action and Undo reach Gmail one way.
 - Provider sign-in buttons live in `src/components/inboxflow/sign-in-buttons.tsx`; Google's button uses Google's required hex colours there, the one exception to the token rule besides `brand.ts`.

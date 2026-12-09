@@ -59,6 +59,39 @@ export const getGmailPage = createServerFn({ method: "GET" })
     }
   });
 
+export type GmailWrite = { state: "ok" } | { state: "not_connected" } | { state: "reconnect" } | { state: "error" };
+
+const gmailLabel = z.enum(["INBOX", "UNREAD", "TRASH"]);
+const gmailChanges = z.object({
+  changes: z
+    .array(
+      z.object({
+        ids: z.array(z.string().regex(/^[0-9a-zA-Z_-]{1,64}$/)).min(1).max(5000),
+        add: z.array(gmailLabel).max(3),
+        remove: z.array(gmailLabel).max(3),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
+/** Writes the user's own archive, trash and read changes to their Gmail mailbox. */
+export const applyGmailChanges = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => gmailChanges.parse(data))
+  .handler(async ({ data, context }): Promise<GmailWrite> => {
+    try {
+      const { modifyGmailMessages, GMAIL_CONNECTOR_ID } = await import("@/lib/gmail.server");
+      const { getConnectionKeyForUser } = await import("@/lib/appUserConnections.server");
+      const key = await getConnectionKeyForUser(context.userId, GMAIL_CONNECTOR_ID);
+      if (!key) return { state: "not_connected" };
+      for (const change of data.changes) await modifyGmailMessages(key, change.ids, change.add, change.remove);
+      return { state: "ok" };
+    } catch (error) {
+      return failureState(error, context.userId);
+    }
+  });
+
 export const startGmailConnect = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

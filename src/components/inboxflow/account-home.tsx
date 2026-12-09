@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,8 +9,9 @@ import type { PageView } from "@/components/email-cleaner/app-sidebar";
 import { ConnectScreen } from "@/components/email-cleaner/connect-screen";
 import { Workspace } from "@/components/email-cleaner/workspace";
 import { supabase } from "@/integrations/supabase/client";
-import { disconnectGmail, getGmailPage, getGmailStatus, type GmailStatus } from "@/lib/gmail.functions";
+import { applyGmailChanges, disconnectGmail, getGmailPage, getGmailStatus, type GmailStatus } from "@/lib/gmail.functions";
 import { gmailToEmail } from "@/lib/gmail-mapping";
+import type { GmailChange } from "@/lib/gmail-sync";
 import type { IndexSearch } from "@/routes/index";
 
 type ConnectedStatus = Extract<GmailStatus, { state: "connected" }>;
@@ -33,6 +34,14 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
   const statusFn = useServerFn(getGmailStatus);
   const pageFn = useServerFn(getGmailPage);
   const disconnectFn = useServerFn(disconnectGmail);
+  const applyFn = useServerFn(applyGmailChanges);
+  const applyChanges = useCallback(
+    async (changes: GmailChange[]) => {
+      const result = await applyFn({ data: { changes } }).catch(() => ({ state: "error" as const }));
+      return result.state === "ok" ? ("ok" as const) : result.state === "error" ? ("failed" as const) : ("reconnect" as const);
+    },
+    [applyFn],
+  );
   const [welcome, setWelcome] = useState("");
   const [loadId, setLoadId] = useState(0);
 
@@ -80,11 +89,11 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
     void navigate({ to: "/", search: {}, replace: true });
   };
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setWelcome("");
     void queryClient.resetQueries({ queryKey: ["gmail"] });
     setLoadId((current) => current + 1);
-  };
+  }, [queryClient]);
 
   const pageProblem = pages.data?.pages.find((page) => page.state !== "ok")?.state;
   const state = status.data?.state === "connected" ? (pageProblem ?? "connected") : status.data?.state;
@@ -114,7 +123,7 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
         onDemo={onDemo}
         onSignOut={() => void signOut()}
         onConnected={(reconnected) => {
-          setWelcome(reconnected ? "Reconnected to Gmail." : "Gmail is connected. InboxFlow can read your emails but cannot change them.");
+          setWelcome(reconnected ? "Reconnected to Gmail." : "Gmail is connected. Archiving, trashing and marking as read here will also happen in Gmail.");
           void queryClient.resetQueries({ queryKey: ["gmail"] });
         }}
       />
@@ -138,6 +147,7 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
         loadingMore: pages.isFetchingNextPage,
         onLoadMore: () => void pages.fetchNextPage(),
         onReload: reload,
+        onApplyChanges: applyChanges,
         onDisconnectGmail: async () => {
           const result = await disconnectFn().catch(() => ({ ok: false }));
           if (result.ok) {

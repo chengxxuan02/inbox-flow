@@ -7,10 +7,10 @@ import type { GmailMessageDto } from "@/lib/gmail-mapping";
 
 export const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev";
 export const GMAIL_CONNECTOR_ID = "google_mail";
-/** Read-only: InboxFlow can list and read messages, and can change nothing in the mailbox. */
+/** Read and change labels (archive, trash, read state). No sending and no permanent deleting. */
 export const GOOGLE_MAIL_SCOPES = [
   "https://www.googleapis.com/auth/userinfo.email",
-  "https://www.googleapis.com/auth/gmail.readonly",
+  "https://www.googleapis.com/auth/gmail.modify",
 ];
 
 export const GMAIL_PAGE_SIZE = 100;
@@ -173,4 +173,22 @@ export async function fetchGmailPage(connectionAPIKey: string, pageToken: string
     nextPageToken: list.nextPageToken ?? null,
     skipped,
   };
+}
+
+const MODIFY_LIMIT = 1000;
+
+/** Applies one label change to many messages. Gmail takes at most 1,000 ids per call. */
+export async function modifyGmailMessages(connectionAPIKey: string, ids: string[], add: string[], remove: string[]) {
+  for (let start = 0; start < ids.length; start += MODIFY_LIMIT) {
+    const res = await gmail(connectionAPIKey, "/gmail/v1/users/me/messages/batchModify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ids.slice(start, start + MODIFY_LIMIT), addLabelIds: add, removeLabelIds: remove }),
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      console.error(`Gmail change failed [${res.status}]: ${body.slice(0, 500)}`);
+      throw new Error(`Gmail change failed [${res.status}]`);
+    }
+  }
 }

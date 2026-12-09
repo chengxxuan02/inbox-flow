@@ -53,7 +53,7 @@ export function failureText(detail: string): string {
 }
 
 const promises = [
-  { icon: Eye, title: "Read-only", text: "InboxFlow can read your emails to show and sort them. It cannot send, delete, archive or change anything in Gmail." },
+  { icon: Eye, title: "Read and tidy", text: "InboxFlow reads your emails, and archives, trashes or marks them as read in Gmail only when you choose to. It cannot send email or delete anything for good." },
   { icon: ShieldCheck, title: "Private to you", text: "The connection belongs to your account. Nobody else who uses InboxFlow can see your inbox." },
   { icon: Trash2, title: "Yours to remove", text: "Disconnect any time in Settings, and InboxFlow forgets the connection." },
 ];
@@ -162,7 +162,7 @@ export function ConnectScreen({ signedInAs, reconnect, loadProblem, onConnected,
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {reconnect
               ? "Your Gmail access needs to be renewed. Google will ask you to approve it again."
-              : "Google opens in a small window and asks you to approve read-only access. You never give InboxFlow your password."}
+              : "Google opens in a small window and asks you to approve reading and organising your email. You never give InboxFlow your password."}
           </p>
 
           {loadProblem && !reconnect && (

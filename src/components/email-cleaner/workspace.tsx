@@ -32,6 +32,7 @@ import {
   type EmailProvider,
 } from "@/lib/email-data";
 import { applyAutomations, defaultRules, type AutomationRule } from "@/lib/automation-logic";
+import { gmailChangesBetween, type GmailChange } from "@/lib/gmail-sync";
 import { paidSubscriptionsOf } from "@/lib/paid-subscriptions";
 import type { IndexSearch } from "@/routes/index";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,7 @@ const accountByProvider: Record<EmailProvider, string> = {
 
 const count = (n: number, noun = "email") => `${n} ${n === 1 ? noun : `${noun}s`}`;
 
-/** A connected, read-only Gmail mailbox. Without it the workspace runs on sample emails. */
+/** A connected Gmail mailbox: archive, trash and read changes are written to it. Without it the workspace runs on sample emails. */
 export interface LiveInbox {
   address: string;
   /** Every email loaded so far, newest first; more are appended as the user loads them. */
@@ -71,6 +72,8 @@ export interface LiveInbox {
   onLoadMore: () => void;
   onReload: () => void;
   onDisconnectGmail: () => Promise<boolean>;
+  /** Writes archive, trash and read changes to Gmail. */
+  onApplyChanges: (changes: GmailChange[]) => Promise<"ok" | "reconnect" | "failed">;
 }
 
 interface WorkspaceProps {
@@ -119,6 +122,27 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
     mergedCount.current = liveEmails.length;
     setStoredEmails((current) => [...current, ...added]);
   }, [liveEmails]);
+
+  // With a real mailbox, whatever changed in the stored emails (trash, archive, read state, Undo included)
+  // is written to Gmail, one request after another so they arrive in order.
+  const inGmail = useRef(storedEmails);
+  const gmailQueue = useRef<Promise<void>>(Promise.resolve());
+  const applyChanges = live?.onApplyChanges;
+  const reloadFromGmail = live?.onReload;
+  useEffect(() => {
+    if (!applyChanges) return;
+    const changes = gmailChangesBetween(inGmail.current, storedEmails);
+    inGmail.current = storedEmails;
+    if (changes.length === 0) return;
+    gmailQueue.current = gmailQueue.current.then(async () => {
+      const result = await applyChanges(changes);
+      if (result === "reconnect") reloadFromGmail?.();
+      else if (result === "failed") {
+        setNoticeText("Gmail could not be updated, so your last change is only in InboxFlow. Press Reload to see your mailbox as it is.");
+        setUndoSnapshot(null);
+      }
+    });
+  }, [storedEmails, applyChanges, reloadFromGmail]);
 
   const inAccount = useMemo(() => emailsForAccount(storedEmails, activeAccountId), [storedEmails, activeAccountId]);
   const active = useMemo(() => inAccount.filter((email) => !email.trashed), [inAccount]);
@@ -310,13 +334,13 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
     if (ids.length === 0) return;
     closeIfOpen(ids);
     setStoredEmails((current) => deleteFromTrash(current, new Set(ids)));
-    setNotice(`${count(ids.length)} deleted forever.`);
+    setNotice(live ? `${count(ids.length)} removed from InboxFlow. Gmail keeps them in its Trash for 30 days, then deletes them.` : `${count(ids.length)} deleted forever.`);
   };
 
   const confirmClearSpam = () => {
     const ids = new Set(emails.filter((email) => email.category === "spam").map((email) => email.id));
     setStoredEmails((current) => current.filter((email) => !ids.has(email.id)));
-    setNotice(`${count(ids.size, "spam email")} cleared. Your other emails are unchanged.`);
+    setNotice(`${count(ids.size, "spam email")} ${live ? "moved to Gmail's Trash" : "cleared"}. Your other emails are unchanged.`);
   };
 
   const addAccount = (accountProvider: EmailProvider, address: string) => {
@@ -338,7 +362,9 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
   };
 
   const resetSample = () => {
-    setStoredEmails(live ? live.emails : accounts.flatMap((account) => sampleEmailsForAccount(account.id)));
+    // A real mailbox is never rolled back in bulk: reloading shows it as it is in Gmail now.
+    if (live) return live.onReload();
+    setStoredEmails(accounts.flatMap((account) => sampleEmailsForAccount(account.id)));
     setAutoSortAds(false);
     setGroupedByCompany(false);
     setRules(defaultRules);
@@ -347,7 +373,7 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
     setAutoDeleteAlerts(false);
     setRemindersOff(new Set());
     setOpenEmailId(null);
-    setNotice(live ? "Your changes in InboxFlow were cleared. Your emails are shown as they are in Gmail." : "The demo has been reset. Every sample email is back.");
+    setNotice("The demo has been reset. Every sample email is back.");
   };
 
   return (
@@ -373,7 +399,7 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
               {live ? (
                 <>
                   <span className="truncate text-sm font-medium">{live.address}</span>
-                  <span className="hidden shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success md:inline" title="Your real emails. Nothing you do here changes Gmail.">Gmail · read-only</span>
+                  <span className="hidden shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success md:inline" title="Your real emails. Archiving, trashing and marking as read here also happen in Gmail.">Gmail · connected</span>
                 </>
               ) : (
                 <>
@@ -585,7 +611,7 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
                   )}
                 </div>
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  Read-only: archiving, trashing and unsubscribing here are practice only and change nothing in Gmail. Categories are a best guess from Gmail's labels and subject lines.
+                  Archiving, trashing, restoring and marking as read here also happen in your Gmail account. Unsubscribing, categories, automatic sorting and rules stay inside InboxFlow. Categories are a best guess from Gmail's labels and subject lines.
                   {live.skipped > 0 ? ` ${live.skipped} ${live.skipped === 1 ? "email" : "emails"} could not be loaded.` : ""}
                 </p>
               </div>

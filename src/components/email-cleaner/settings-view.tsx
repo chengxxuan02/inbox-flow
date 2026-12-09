@@ -13,7 +13,7 @@ interface SettingsViewProps {
   onAiConsentChange: (allowed: boolean) => void;
   onRemoveAccount: (id: string) => void;
   onDeleteData: () => void;
-  /** A real, read-only Gmail mailbox is connected instead of the sample inbox. */
+  /** A real Gmail mailbox is connected instead of the sample inbox. */
   live: boolean;
 }
 
@@ -25,7 +25,7 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
       <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         {live
-          ? "InboxFlow is connected to your Gmail with read-only access: it shows your real emails and cannot change anything in your mailbox."
+          ? "InboxFlow is connected to your Gmail: it shows your real emails, and archiving, trashing and marking as read here also happen in your mailbox. It cannot send email or delete anything for good."
           : "InboxFlow is running in demo mode: the emails are samples, and nothing is connected to a real mailbox."}
       </p>
 
@@ -36,7 +36,7 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
             <li key={account.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{account.address}</p>
-                <p className="text-xs text-muted-foreground">{account.provider} · {live ? "read-only access" : "sample inbox"}</p>
+                <p className="text-xs text-muted-foreground">{account.provider} · {live ? "can read, archive and trash" : "sample inbox"}</p>
               </div>
               <Button variant="outline" size="sm" onClick={() => onRemoveAccount(account.id)} aria-label={`Disconnect ${account.address}`}>
                 <LogOut aria-hidden="true" />

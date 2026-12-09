@@ -78,7 +78,7 @@ export function gmailCategory(message: GmailMessageDto, ownAddress = ""): EmailC
   return "personal";
 }
 
-/** Turns a Gmail message into the app's email shape. Nothing here is written back to Gmail. */
+/** Turns a Gmail message into the app's email shape. Writing changes back is `gmailChangesBetween`'s job. */
 export function gmailToEmail(message: GmailMessageDto, now: Date, ownAddress = ""): EmailMessage {
   const labels = new Set(message.labelIds);
   const category = gmailCategory(message, ownAddress);

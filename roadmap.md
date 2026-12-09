@@ -72,3 +72,9 @@
 - [x] Connect Gmail button with read-only access, private to each account; reconnect and disconnect
 - [x] Real emails shown in every page, 100 at a time with "Load 100 more"
 - [ ] First real connection — waits on the user signing in and approving Google's screen (could not be done from here)
+
+# Gmail changes (Dec 2026)
+
+- [x] Archive, trash, restore, Undo and mark read/unread are written to the real Gmail account
+- [ ] Add the gmail.modify permission in Google and press Reconnect Gmail — waits on the user; first real change is untested until then
+- [ ] Real unsubscribing — not built; unsubscribing is still only inside InboxFlow
