@@ -57,8 +57,8 @@ describe("automatic advertisement sorting", () => {
     const sorted = applyAdvertisementSorting(sampleEmails, true);
 
     expect(byId(sorted, "promo-nyt")?.advertisement).toBe(false);
-    expect(byId(sorted, "other-chase")?.category).toBe("other");
-    expect(byId(sorted, "other-sam")?.category).toBe("other");
+    expect(byId(sorted, "other-chase")?.category).toBe("finance");
+    expect(byId(sorted, "other-sam")?.category).toBe("personal");
     expect(emailsInGroup(sorted, "work")).toEqual(emailsInGroup(sampleEmails, "work"));
     expect(emailsInGroup(sorted, "jobs")).toEqual(emailsInGroup(sampleEmails, "jobs"));
   });

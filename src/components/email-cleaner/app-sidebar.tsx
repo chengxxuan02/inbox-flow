@@ -1,6 +1,21 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileText, LayoutDashboard, Mail, ShieldAlert, Sparkles, Trash2, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  Brush,
+  FileText,
+  Inbox,
+  LayoutDashboard,
+  Mail,
+  Settings,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  Tag as TagIcon,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
 
 import {
   Sidebar,
@@ -23,7 +38,15 @@ import { displaySender } from "@/components/email-cleaner/email-row";
 import { isUrgent } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
-export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam" | "trash" | "assistant";
+export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam"
+  | "trash"
+  | "inbox"
+  | "assistant"
+  | "cleanup"
+  | "subscriptions"
+  | "insights"
+  | "automations"
+  | "settings";
 export type PageView = WorkspaceView | "urgent" | "work" | "needsReply" | "drafts";
 
 const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
@@ -35,7 +58,13 @@ const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
 ];
 
 const smartItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
+  { id: "inbox", label: "Smart Inbox", icon: Inbox },
   { id: "assistant", label: "AI Assistant", icon: Sparkles },
+  { id: "cleanup", label: "Clean Up", icon: Brush },
+  { id: "subscriptions", label: "Subscriptions", icon: Bell },
+  { id: "insights", label: "Insights", icon: BarChart3 },
+  { id: "automations", label: "Automations", icon: Workflow },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
 
 interface AppSidebarProps {
@@ -61,6 +90,12 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
     spam: emails.filter((email) => email.category === "spam").length,
     trash: trashCount,
     assistant: null,
+    inbox: emails.length,
+    cleanup: null,
+    subscriptions: null,
+    insights: null,
+    automations: null,
+    settings: null,
   };
 
   const visibleEmails = useMemo(() => {
@@ -76,7 +111,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
       <SidebarHeader>
         <div className="flex h-10 items-center gap-2.5 px-2 font-semibold tracking-tight">
           <Mail className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span className="group-data-[collapsible=icon]:hidden">EmailCleaner</span>
+          <span className="group-data-[collapsible=icon]:hidden">InboxFlow</span>
         </div>
       </SidebarHeader>
 
@@ -121,6 +156,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
                       <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
+                  {counts[item.id] !== null && <SidebarMenuBadge>{counts[item.id]}</SidebarMenuBadge>}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

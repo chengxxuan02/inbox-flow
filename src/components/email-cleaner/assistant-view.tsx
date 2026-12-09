@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, ChevronUp, Loader2, Send, Sparkles, Trash2 } from "lucide-react";
@@ -12,9 +12,10 @@ import type { EmailMessage } from "@/lib/email-data";
 
 const examples = [
   "Show me all emails related to job applications",
+  "Find promotional emails older than six months",
   "Summarise my important unread emails",
-  "Which promotions could I delete?",
-  "Who is waiting for a reply from me?",
+  "Find subscriptions I rarely read",
+  "Show emails with large attachments",
 ];
 
 interface Exchange {
@@ -27,10 +28,17 @@ interface AssistantViewProps {
   emails: EmailMessage[];
   onOpenEmail: (id: string) => void;
   onTrash: (ids: string[]) => void;
+  /** The user allowed email details to be sent to an AI model. */
+  aiConsent: boolean;
+  onAllowAi: () => void;
+  /** A question handed over from the dashboard's search bar. */
+  initialQuestion: string;
+  onInitialQuestionUsed: () => void;
 }
 
-export function AssistantView({ emails, onOpenEmail, onTrash }: AssistantViewProps) {
-  const [question, setQuestion] = useState("");
+export function AssistantView({ emails, onOpenEmail, onTrash, aiConsent, onAllowAi, initialQuestion, onInitialQuestionUsed }: AssistantViewProps) {
+  const [question, setQuestion] = useState(aiConsent ? "" : initialQuestion);
+  const handedOver = useRef(false);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const ask = useServerFn(askAssistant);
   const recommendations = inboxRecommendations(emails);
@@ -50,12 +58,21 @@ export function AssistantView({ emails, onOpenEmail, onTrash }: AssistantViewPro
 
   const submit = (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || mutation.isPending) return;
+    if (!trimmed || mutation.isPending || !aiConsent) return;
     const id = Date.now();
     setExchanges((current) => [...current, { id, question: trimmed, reply: null }]);
     setQuestion("");
     mutation.mutate({ id, question: trimmed });
   };
+
+  // A question from the dashboard is asked once on arrival; without permission it only fills the box.
+  useEffect(() => {
+    if (!initialQuestion || handedOver.current) return;
+    handedOver.current = true;
+    submit(initialQuestion);
+    onInitialQuestionUsed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -105,9 +122,21 @@ export function AssistantView({ emails, onOpenEmail, onTrash }: AssistantViewPro
           <h2 className="text-sm font-medium">Ask about your inbox</h2>
           <Tag>Answered by AI</Tag>
         </div>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Your question is sent to an AI model together with the sender, subject and preview of the emails in this sample inbox.
-        </p>
+        {aiConsent ? (
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            Your question is sent to an AI model with the sender, subject, date, size and a short preview of each email. Full emails are never
+            sent. You can turn this off in Settings.
+          </p>
+        ) : (
+          <div className="mt-3 rounded-lg border bg-card p-4" data-testid="ai-consent">
+            <p className="text-sm font-medium">Allow the assistant to read email details?</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              To answer questions, the sender, subject, date, size and a short preview of each email are sent to an AI model. Full emails are
+              never sent, and nothing is sent until you allow it. You can change this in Settings.
+            </p>
+            <Button size="sm" className="mt-3" onClick={onAllowAi}>Allow</Button>
+          </div>
+        )}
 
         {exchanges.length > 0 && (
           <div className="mt-4 space-y-3" data-testid="assistant-answers">
@@ -147,14 +176,14 @@ export function AssistantView({ emails, onOpenEmail, onTrash }: AssistantViewPro
             placeholder="Ask about your emails"
             aria-label="Ask about your emails"
           />
-          <Button type="submit" disabled={!question.trim() || mutation.isPending}>
+          <Button type="submit" disabled={!question.trim() || mutation.isPending || !aiConsent}>
             <Send aria-hidden="true" />
             Ask
           </Button>
         </form>
         <div className="mt-3 flex flex-wrap gap-2">
           {examples.map((example) => (
-            <Button key={example} type="button" variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" disabled={mutation.isPending} onClick={() => submit(example)}>
+            <Button key={example} type="button" variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" disabled={mutation.isPending || !aiConsent} onClick={() => submit(example)}>
               {example}
             </Button>
           ))}

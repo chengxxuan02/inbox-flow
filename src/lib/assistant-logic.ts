@@ -1,9 +1,11 @@
 import type { EmailMessage } from "./email-data";
 import { isUrgent, jobStatusOf, promotionsToClear } from "./email-logic";
+import { subscriptionsOf } from "./insights-logic";
+import { dayKey } from "./smart-inbox";
 
 /** Limits shared by the assistant screen and the server function that answers questions. */
 export const MAX_QUESTION_LENGTH = 300;
-export const MAX_ASSISTANT_EMAILS = 150;
+export const MAX_ASSISTANT_EMAILS = 300;
 
 export interface Recommendation {
   id: string;
@@ -25,6 +27,11 @@ export function inboxRecommendations(emails: EmailMessage[]): Recommendation[] {
   const unopenedPromotions = promotionsToClear(emails).filter((email) => email.unread);
   const rejections = emails.filter((email) => email.category === "jobs" && jobStatusOf(email) === "rejection");
   const spam = emails.filter((email) => email.category === "spam");
+  const importantUnread = emails.filter(
+    (email) => email.unread && ["work", "jobs", "finance", "travel", "personal"].includes(email.category) && !email.needsReply,
+  );
+  const rarelyRead = subscriptionsOf(emails, new Set()).filter((item) => item.inactive);
+  const rarelyReadEmails = rarelyRead.flatMap((item) => item.emails).filter((email) => !email.kept);
 
   const all: Recommendation[] = [
     {
@@ -46,6 +53,20 @@ export function inboxRecommendations(emails: EmailMessage[]): Recommendation[] {
       title: `${plural(unopenedPromotions.length, "promotion", "promotions")} you have not opened`,
       explanation: "Unread promotions you have not marked as kept. Kept promotions are never suggested for deletion.",
       emailIds: ids(unopenedPromotions),
+      canTrash: true,
+    },
+    {
+      id: "important-unread",
+      title: `${plural(importantUnread.length, "potentially important email is", "potentially important emails are")} unread`,
+      explanation: "Unread emails about work, job applications, money, travel or from people you know.",
+      emailIds: ids(importantUnread),
+      canTrash: false,
+    },
+    {
+      id: "rarely-read",
+      title: `${plural(rarelyRead.length, "subscription", "subscriptions")} you rarely read`,
+      explanation: "Senders with four or more emails that you open less than one time in five. Kept promotions are left out.",
+      emailIds: rarelyRead.length > 0 ? ids(rarelyReadEmails) : [],
       canTrash: true,
     },
     {
@@ -71,8 +92,12 @@ export interface AssistantEmail {
   from: string;
   subject: string;
   preview: string;
-  received: string;
+  /** The day it arrived, YYYY-MM-DD. */
+  date: string;
   category: string;
+  /** Total size including attachments, in KB. */
+  sizeKb: number;
+  attachmentKb: number;
   unread: boolean;
   needsReply: boolean;
   urgent: boolean;
@@ -85,9 +110,11 @@ export function toAssistantEmails(emails: EmailMessage[]): AssistantEmail[] {
     id: email.id,
     from: email.category === "drafts" ? `Draft to ${email.sender}` : email.sender,
     subject: email.subject.slice(0, 200),
-    preview: email.snippet.slice(0, 300),
-    received: email.receivedAt,
+    preview: email.snippet.slice(0, 160),
+    date: dayKey(email.date),
     category: email.category,
+    sizeKb: email.sizeKb + email.attachmentKb,
+    attachmentKb: email.attachmentKb,
     unread: email.unread,
     needsReply: email.needsReply,
     urgent: isUrgent(email),

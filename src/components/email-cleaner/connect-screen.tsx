@@ -35,7 +35,7 @@ export function ConnectScreen({ onConnect }: ConnectScreenProps) {
         <div className="mx-auto flex h-16 max-w-6xl items-center px-5 sm:px-8">
           <div className="flex items-center gap-2.5 font-semibold tracking-tight">
             <Mail className="h-5 w-5" aria-hidden="true" />
-            <span>EmailCleaner</span>
+            <span>InboxFlow</span>
           </div>
         </div>
       </header>

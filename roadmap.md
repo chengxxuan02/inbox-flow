@@ -34,3 +34,15 @@
 # Smart section
 
 - [x] AI Assistant under a "Smart" sidebar section: recommendations, questions in plain language, review before trashing
+
+# InboxFlow update
+
+- [x] Rename the app to InboxFlow; keep the neutral look and demo mode (user's choice)
+- [x] 200+ sample emails with dates, sizes and attachments
+- [x] Dashboard: inbox numbers, AI search bar, clickable charts
+- [x] Smart Inbox with categories, search, filters, sorting and bulk actions
+- [x] Clean Up with preview, confirmation and undo
+- [x] Subscriptions, Insights with health score, Automations, Settings
+- [x] AI Assistant asks permission before email details are sent to AI
+- [ ] Real sign-in and real Gmail connection — not started; the user chose to stay in demo mode
+- [ ] Ivory and sage design with dark mode — not started; the user chose to keep the current look

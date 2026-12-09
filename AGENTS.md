@@ -38,3 +38,9 @@ use the editor.
 <!-- LOVABLE:END -->
 - Bulk promotion deletes (whole page or one company) go through `promotionsToClear`, which skips kept promotions; hand-ticked emails bypass it. Why: "kept" must protect an email from every bulk clean-up.
 - AI answers come from `askAssistant` in `src/lib/assistant.functions.ts` (Lovable AI Gateway, server-side); recommendations in `src/lib/assistant-logic.ts` are rule-based and never call a model. Why: the two are labelled apart in the UI, and returned ids are filtered through `knownEmailIds`.
+- Sample dates are relative to the fixed `DEMO_NOW` in `src/lib/email-data.ts`, and older history comes from the seeded `generateHistory`. Why: the demo must look the same on every load and in tests; never use the real clock or `Math.random()` for sample data.
+- Automation rules are derived like advertisement sorting (`applyAutomations` in `src/lib/automation-logic.ts`); `archivedBy`, `flagged` and `labels` are never stored. Only the user's own archiving sets the stored `archived` flag. Why: switching a rule off must undo it.
+- Smart Inbox filters and the dashboard's handed-over assistant question are optional search params on `/` (`IndexSearch`). Why: charts link to filtered lists without new routes.
+- Undo is a snapshot of the stored emails passed as the second argument of `setNotice` in `workspace.tsx`. Why: one undo path for trash, archive and clean-ups.
+- Clean-up, subscription, insight and smart-category rules live in `src/lib/{cleanup,insights,smart-inbox*}.ts` as pure functions with tests in `src/lib/inboxflow-logic.test.ts`; views only render them.
+- The assistant server call is made only after `aiConsent` is true in `workspace.tsx`. Why: the user must opt in before email details reach an AI model.

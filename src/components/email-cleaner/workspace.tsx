@@ -1,14 +1,22 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { ArrowLeft, CheckCircle2, RotateCcw, X } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, CheckCircle2, RotateCcw, Undo2, X } from "lucide-react";
 
 import { AccountSwitcher } from "@/components/email-cleaner/account-switcher";
 import { AppSidebar, type PageView } from "@/components/email-cleaner/app-sidebar";
 import { AssistantView } from "@/components/email-cleaner/assistant-view";
+import { AutomationsView } from "@/components/email-cleaner/automations-view";
+import { CleanupView } from "@/components/email-cleaner/cleanup-view";
 import { DashboardView, GroupView } from "@/components/email-cleaner/dashboard-view";
 import { EmailDetail } from "@/components/email-cleaner/email-detail";
+import { InsightsView } from "@/components/email-cleaner/insights-view";
 import { JobsView } from "@/components/email-cleaner/jobs-view";
+import { OverviewSection } from "@/components/email-cleaner/overview-section";
 import { PromotionsView } from "@/components/email-cleaner/promotions-view";
+import { SettingsView } from "@/components/email-cleaner/settings-view";
+import { SmartInboxView } from "@/components/email-cleaner/smart-inbox-view";
 import { SpamView } from "@/components/email-cleaner/spam-view";
+import { SubscriptionsView } from "@/components/email-cleaner/subscriptions-view";
 import { TrashView } from "@/components/email-cleaner/trash-view";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -21,6 +29,8 @@ import {
   type EmailMessage,
   type EmailProvider,
 } from "@/lib/email-data";
+import { applyAutomations, defaultRules, type AutomationRule } from "@/lib/automation-logic";
+import type { IndexSearch } from "@/routes/index";
 import {
   ALL_ACCOUNTS,
   applyAdvertisementSorting,
@@ -43,10 +53,13 @@ const count = (n: number, noun = "email") => `${n} ${n === 1 ? noun : `${noun}s`
 interface WorkspaceProps {
   provider: EmailProvider;
   view: PageView;
+  /** The route's search params: Smart Inbox filters and a question for the assistant. */
+  search: IndexSearch;
   onDisconnect: () => void;
 }
 
-export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
+export function Workspace({ provider, view, search, onDisconnect }: WorkspaceProps) {
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<EmailAccount[]>([
     { id: PRIMARY_ACCOUNT_ID, provider, address: accountByProvider[provider] },
   ]);
@@ -56,18 +69,33 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
   const [autoSortAds, setAutoSortAds] = useState(false);
   const [groupedByCompany, setGroupedByCompany] = useState(false);
   const [openEmailId, setOpenEmailId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [rules, setRules] = useState<AutomationRule[]>(defaultRules);
+  const [unsubscribed, setUnsubscribed] = useState<Set<string>>(new Set());
+  const [aiConsent, setAiConsent] = useState(false);
+  const [notice, setNoticeText] = useState("");
+  // The stored emails as they were before the last undoable action.
+  const [undoSnapshot, setUndoSnapshot] = useState<EmailMessage[] | null>(null);
+  const setNotice = (message: string, snapshot: EmailMessage[] | null = null) => {
+    setNoticeText(message);
+    setUndoSnapshot(snapshot);
+  };
 
   const inAccount = useMemo(() => emailsForAccount(storedEmails, activeAccountId), [storedEmails, activeAccountId]);
   const active = useMemo(() => inAccount.filter((email) => !email.trashed), [inAccount]);
   const trashedEmails = useMemo(() => inAccount.filter((email) => email.trashed), [inAccount]);
-  const emails = useMemo(() => applyAdvertisementSorting(active, autoSortAds), [active, autoSortAds]);
+  // Advertisement sorting and automation rules are applied on the way out, never stored.
+  const processed = useMemo(
+    () => applyAutomations(applyAdvertisementSorting(active, autoSortAds), rules),
+    [active, autoSortAds, rules],
+  );
+  const emails = useMemo(() => processed.filter((email) => !email.archived), [processed]);
+  const archivedEmails = useMemo(() => processed.filter((email) => email.archived), [processed]);
   const detectedAdCount = useMemo(() => active.filter(looksLikeAdvertisement).length, [active]);
   const unsortedAdCount = useMemo(
     () => active.filter((email) => email.category !== "promotions" && looksLikeAdvertisement(email)).length,
     [active],
   );
-  const openEmail = emails.find((email) => email.id === openEmailId) ?? trashedEmails.find((email) => email.id === openEmailId) ?? null;
+  const openEmail = processed.find((email) => email.id === openEmailId) ?? trashedEmails.find((email) => email.id === openEmailId) ?? null;
 
   const combined = activeAccountId === ALL_ACCOUNTS && accounts.length > 1;
   const accountNames = useMemo(() => new Map(accounts.map((account) => [account.id, account.address])), [accounts]);
@@ -135,7 +163,58 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
     if (ids.length === 0) return;
     closeIfOpen(ids);
     setStoredEmails((current) => setTrashed(current, new Set(ids), true));
-    setNotice(`${count(ids.length)} moved to trash.`);
+    setNotice(`${count(ids.length)} moved to trash.`, storedEmails);
+  };
+
+  const archive = (ids: string[]) => {
+    if (ids.length === 0) return;
+    closeIfOpen(ids);
+    const chosen = new Set(ids);
+    setStoredEmails((current) => current.map((email) => (chosen.has(email.id) ? { ...email, archived: true } : email)));
+    setNotice(`${count(ids.length)} archived. Find them in Smart Inbox under Archived.`, storedEmails);
+  };
+
+  const unarchive = (ids: string[]) => {
+    const byRule = archivedEmails.filter((email) => ids.includes(email.id) && email.archivedBy).length;
+    const chosen = new Set(ids);
+    setStoredEmails((current) => current.map((email) => (chosen.has(email.id) ? { ...email, archived: false } : email)));
+    setNotice(
+      byRule > 0
+        ? `${count(ids.length - byRule)} moved back to the inbox. ${count(byRule)} archived by a rule will stay until that rule is switched off.`
+        : `${count(ids.length)} moved back to the inbox.`,
+    );
+  };
+
+  const setUnread = (ids: string[], unread: boolean) => {
+    const chosen = new Set(ids);
+    setStoredEmails((current) => current.map((email) => (chosen.has(email.id) ? { ...email, unread } : email)));
+    setNotice(`${count(ids.length)} marked as ${unread ? "unread" : "read"}.`);
+  };
+
+  const undo = () => {
+    if (!undoSnapshot) return;
+    setStoredEmails(undoSnapshot);
+    setNotice("Undone. Your emails are back where they were.");
+  };
+
+  const setSubscribed = (sender: string, subscribed: boolean) => {
+    setUnsubscribed((current) => {
+      const next = new Set(current);
+      if (subscribed) next.delete(sender);
+      else next.add(sender);
+      return next;
+    });
+    setNotice(subscribed ? `Resubscribed to ${sender}.` : `Unsubscribed from ${sender} (simulated). Its existing emails are still here.`);
+  };
+
+  const removeAccount = (id: string) => {
+    if (accounts.length <= 1) return onDisconnect();
+    const removed = accounts.find((account) => account.id === id);
+    setAccounts((current) => current.filter((account) => account.id !== id));
+    setStoredEmails((current) => current.filter((email) => email.accountId !== id));
+    if (activeAccountId === id) setActiveAccountId(accounts.find((account) => account.id !== id)?.id ?? PRIMARY_ACCOUNT_ID);
+    setOpenEmailId(null);
+    setNotice(`${removed?.address ?? "The account"} was disconnected and its emails were removed.`);
   };
 
   const restore = (ids: string[]) => {
@@ -162,7 +241,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
     if (accounts.some((account) => account.address.toLowerCase() === address.toLowerCase())) {
       return "This account is already connected.";
     }
-    const id = `account-${accounts.length + 1}`;
+    const id = `account-${Date.now()}`;
     setAccounts((current) => [...current, { id, provider: accountProvider, address }]);
     setStoredEmails((current) => [...current, ...sampleEmailsForAccount(id)]);
     setActiveAccountId(id);
@@ -179,6 +258,9 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
     setStoredEmails(accounts.flatMap((account) => sampleEmailsForAccount(account.id)));
     setAutoSortAds(false);
     setGroupedByCompany(false);
+    setRules(defaultRules);
+    setUnsubscribed(new Set());
+    setAiConsent(false);
     setOpenEmailId(null);
     setNotice("The sample inbox has been restored.");
   };
@@ -201,7 +283,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
             <div className="flex min-w-0 items-center gap-2">
               <SidebarTrigger className="shrink-0" aria-label="Toggle email sidebar" />
               <AccountSwitcher accounts={accounts} activeAccountId={activeAccountId} onChange={changeAccount} onAdd={addAccount} />
-              <span className="hidden shrink-0 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground md:inline">Sample inbox</span>
+              <span className="hidden shrink-0 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground md:inline">Demo mode</span>
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Button variant="ghost" size="sm" onClick={resetSample} aria-label="Reset sample">
@@ -222,6 +304,12 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                   <span>{notice}</span>
                 </div>
+                {undoSnapshot && (
+                  <Button variant="outline" size="sm" className="-my-1 ml-auto shrink-0" onClick={undo}>
+                    <Undo2 aria-hidden="true" />
+                    Undo
+                  </Button>
+                )}
                 <button type="button" onClick={() => setNotice("")} className="text-muted-foreground hover:text-foreground" aria-label="Dismiss notification">
                   <X className="h-4 w-4" />
                 </button>
@@ -236,12 +324,69 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
                 trashCount={trashedEmails.length}
                 onOpenEmail={openEmailById}
                 onTrash={trash}
+                overview={<OverviewSection emails={emails} unsubscribed={unsubscribed} />}
               />
             )}
             {(view === "urgent" || view === "work" || view === "needsReply" || view === "drafts") && (
               <GroupView group={view} emails={emails} onOpenEmail={openEmailById} onTrash={trash} />
             )}
-            {view === "assistant" && <AssistantView emails={emails} onOpenEmail={openEmailById} onTrash={trash} />}
+            {view === "assistant" && (
+              <AssistantView
+                emails={emails}
+                onOpenEmail={openEmailById}
+                onTrash={trash}
+                aiConsent={aiConsent}
+                onAllowAi={() => setAiConsent(true)}
+                initialQuestion={search.ask ?? ""}
+                onInitialQuestionUsed={() => void navigate({ to: "/", search: { view: "assistant" }, replace: true })}
+              />
+            )}
+            {view === "inbox" && (
+              <SmartInboxView
+                emails={emails}
+                archivedEmails={archivedEmails}
+                search={search}
+                onOpenEmail={openEmailById}
+                onTrash={trash}
+                onArchive={archive}
+                onUnarchive={unarchive}
+                onSetUnread={setUnread}
+              />
+            )}
+            {view === "cleanup" && <CleanupView emails={emails} onOpenEmail={openEmailById} onTrash={trash} onArchive={archive} />}
+            {view === "subscriptions" && (
+              <SubscriptionsView emails={emails} unsubscribed={unsubscribed} onSetSubscribed={setSubscribed} onTrash={trash} onArchive={archive} />
+            )}
+            {view === "insights" && (
+              <InsightsView
+                emails={emails}
+                trashedEmails={trashedEmails}
+                archivedCount={inAccount.filter((email) => email.archived && !email.trashed).length}
+                unsubscribed={unsubscribed}
+              />
+            )}
+            {view === "automations" && (
+              <AutomationsView
+                rules={rules}
+                emails={processed}
+                onChange={(next, message) => {
+                  setRules(next);
+                  setNotice(message);
+                }}
+              />
+            )}
+            {view === "settings" && (
+              <SettingsView
+                accounts={accounts}
+                aiConsent={aiConsent}
+                onAiConsentChange={(allowed) => {
+                  setAiConsent(allowed);
+                  setNotice(allowed ? "The AI Assistant may now read email details." : "The AI Assistant can no longer read email details.");
+                }}
+                onRemoveAccount={removeAccount}
+                onDeleteData={resetSample}
+              />
+            )}
             {view === "jobs" && <JobsView emails={emails} onOpenEmail={openEmailById} />}
             {view === "promotions" && (
               <PromotionsView

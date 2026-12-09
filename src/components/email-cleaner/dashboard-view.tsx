@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, ArrowRight, Briefcase, FileText, PenLine, Reply, ShieldAlert, Tag as TagIcon, Trash2, type LucideIcon } from "lucide-react";
 
@@ -30,9 +30,11 @@ interface DashboardViewProps {
   trashCount: number;
   onOpenEmail: (id: string) => void;
   onTrash: (ids: string[]) => void;
+  /** Inbox numbers and charts, shown above the groups. */
+  overview?: ReactNode;
 }
 
-export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount, onOpenEmail, onTrash }: DashboardViewProps) {
+export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount, onOpenEmail, onTrash, overview }: DashboardViewProps) {
   const selection = useSelection(emails.map((email) => email.id));
   const [expanded, setExpanded] = useState<Set<DashboardGroup>>(new Set());
 
@@ -59,10 +61,14 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        An overview of the emails that matter most. Select any group to open it.
+        Your inbox at a glance. Select any number, chart or group to open its emails.
       </p>
 
-      <nav className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Dashboard groups">
+      {overview}
+
+      <h2 className="mt-8 text-sm font-medium">Groups</h2>
+
+      <nav className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Dashboard groups">
         {data.map((group) => (
           <Link
             key={group.id}

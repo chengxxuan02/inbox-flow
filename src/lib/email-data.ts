@@ -1,4 +1,19 @@
-export type EmailCategory = "work" | "jobs" | "promotions" | "spam" | "other" | "drafts";
+import { generateHistory } from "./sample-history";
+
+export type EmailCategory =
+  | "work"
+  | "jobs"
+  | "promotions"
+  | "newsletters"
+  | "personal"
+  | "finance"
+  | "travel"
+  | "spam"
+  | "other"
+  | "drafts";
+
+/** The demo's fixed "now": sample dates are relative to it so every visit shows the same inbox. */
+export const DEMO_NOW = "2026-12-09T12:00:00";
 export type EmailProvider = "Gmail" | "Outlook" | "Yahoo Mail";
 
 export const PRIMARY_ACCOUNT_ID = "primary";
@@ -32,12 +47,30 @@ export interface EmailMessage {
   advertisement: boolean;
   /** The user said this is not an advertisement, so automatic sorting skips it. */
   notAdvertisement: boolean;
+  /** When the email arrived, as a local ISO timestamp; `receivedAt` is its display label. */
+  date: string;
+  /** Size of the message itself, in KB. */
+  sizeKb: number;
+  /** Size of its attachments in KB; 0 when there are none. */
+  attachmentKb: number;
+  /** Archived: out of the inbox but kept, and restorable. */
+  archived: boolean;
+  /** Name of the automation rule that archived it; set only by `applyAutomations`, never stored. */
+  archivedBy: string | null;
+  /** Set only by `applyAutomations`, never stored. */
+  flagged: boolean;
+  /** Set only by `applyAutomations`, never stored. */
+  labels: string[];
 }
 
 export const categoryLabels: Record<EmailCategory, string> = {
   work: "Work",
   jobs: "Job applications",
   promotions: "Promotions",
+  newsletters: "Newsletters",
+  personal: "Personal",
+  finance: "Finance and receipts",
+  travel: "Travel and bookings",
   spam: "Spam",
   other: "Other",
   drafts: "Drafts",
@@ -47,7 +80,22 @@ type Seed = Pick<
   EmailMessage,
   "id" | "sender" | "senderEmail" | "subject" | "snippet" | "receivedAt" | "category"
 > &
-  Partial<Pick<EmailMessage, "unread" | "needsReply" | "urgent" | "kept">>;
+  Partial<Pick<EmailMessage, "unread" | "needsReply" | "urgent" | "kept" | "attachmentKb">>;
+
+/** Turns a hand-written label such as "9:41 AM", "Yesterday" or "Edited Dec 6" into a timestamp. */
+export function dateFromLabel(label: string): string {
+  const text = label.replace(/^Edited\s+/i, "");
+  const time = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(text);
+  if (time) {
+    const hour = (Number(time[1]) % 12) + (time[3] === "PM" ? 12 : 0);
+    return `2026-12-09T${String(hour).padStart(2, "0")}:${time[2]}:00`;
+  }
+  const day = /^Dec (\d{1,2})$/.exec(text);
+  if (day) return `2026-12-${String(day[1]).padStart(2, "0")}T09:00:00`;
+  return "2026-12-08T09:00:00";
+}
+
+const sizeFromId = (id: string) => 20 + ([...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 90);
 
 function email(seed: Seed): EmailMessage {
   return {
@@ -59,6 +107,13 @@ function email(seed: Seed): EmailMessage {
     kept: false,
     advertisement: false,
     notAdvertisement: false,
+    date: dateFromLabel(seed.receivedAt),
+    sizeKb: sizeFromId(seed.id),
+    attachmentKb: 0,
+    archived: false,
+    archivedBy: null,
+    flagged: false,
+    labels: [],
     ...seed,
   };
 }
@@ -126,7 +181,7 @@ export const sampleEmails: EmailMessage[] = [
     subject: "Your trip to Boston is confirmed",
     snippet: "Your reservation for Friday, December 18 is confirmed. View your ticket and trip details.",
     receivedAt: "8:15 AM",
-    category: "other",
+    category: "travel",
     unread: true,
   }),
   email({
@@ -185,7 +240,7 @@ export const sampleEmails: EmailMessage[] = [
     subject: "Your November statement is ready",
     snippet: "Your latest credit card statement is now available. Your payment is due on January 2.",
     receivedAt: "Yesterday",
-    category: "other",
+    category: "finance",
   }),
   email({
     id: "promo-coursera",
@@ -225,7 +280,7 @@ export const sampleEmails: EmailMessage[] = [
     subject: "Dinner on Saturday?",
     snippet: "We’re thinking 7pm at the usual place. Let me know if you can make it and I’ll book a table.",
     receivedAt: "Dec 8",
-    category: "other",
+    category: "personal",
     needsReply: true,
   }),
   email({
@@ -477,6 +532,7 @@ const secondaryEmails: EmailMessage[] = [
   }),
   email({
     id: "spam-invoice",
+    attachmentKb: 850,
     sender: "Billing Dept",
     senderEmail: "accounts@payment-notice.example",
     subject: "Overdue invoice attached",
@@ -486,6 +542,7 @@ const secondaryEmails: EmailMessage[] = [
   }),
   email({
     id: "draft-rosa",
+    attachmentKb: 6400,
     sender: "Rosa Alvarez",
     senderEmail: "rosa@fernandfold.com",
     subject: "Re: Invoice 0142 and final files",
@@ -497,6 +554,10 @@ const secondaryEmails: EmailMessage[] = [
 
 /** The primary account gets the main sample inbox; every other account gets its own copy of the second one. */
 export function sampleEmailsForAccount(accountId: string): EmailMessage[] {
-  if (accountId === PRIMARY_ACCOUNT_ID) return sampleEmails;
-  return secondaryEmails.map((item) => ({ ...item, id: `${accountId}-${item.id}`, accountId }));
+  if (accountId === PRIMARY_ACCOUNT_ID) return [...sampleEmails, ...generateHistory(PRIMARY_ACCOUNT_ID, 220, 7)];
+  const seed = [...accountId].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return [
+    ...secondaryEmails.map((item) => ({ ...item, id: `${accountId}-${item.id}`, accountId })),
+    ...generateHistory(accountId, 90, seed),
+  ];
 }

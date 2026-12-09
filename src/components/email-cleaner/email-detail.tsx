@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { categoryLabels, type EmailCategory, type EmailMessage } from "@/lib/email-data";
 
-const categoryOrder: EmailCategory[] = ["work", "jobs", "promotions", "other", "spam"];
+const categoryOrder: EmailCategory[] = ["work", "jobs", "personal", "finance", "travel", "newsletters", "promotions", "other", "spam"];
 
 interface EmailDetailProps {
   email: EmailMessage | null;

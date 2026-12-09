@@ -3,6 +3,7 @@ import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
 
 import { knownEmailIds, MAX_ASSISTANT_EMAILS, MAX_QUESTION_LENGTH } from "./assistant-logic";
+import { DEMO_NOW } from "./email-data";
 
 const inputSchema = z.object({
   question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH),
@@ -12,9 +13,11 @@ const inputSchema = z.object({
         id: z.string().max(80),
         from: z.string().max(200),
         subject: z.string().max(200),
-        preview: z.string().max(300),
-        received: z.string().max(40),
+        preview: z.string().max(160),
+        date: z.string().max(10),
         category: z.string().max(20),
+        sizeKb: z.number().min(0).max(10_000_000),
+        attachmentKb: z.number().min(0).max(10_000_000),
         unread: z.boolean(),
         needsReply: z.boolean(),
         urgent: z.boolean(),
@@ -26,9 +29,10 @@ const inputSchema = z.object({
 
 export type AssistantReply = { ok: true; answer: string; emailIds: string[] } | { ok: false; error: string };
 
-const instructions = `You are the assistant inside EmailCleaner, an inbox clean-up app.
+const instructions = `You are the assistant inside InboxFlow, an inbox clean-up app.
 Answer the user's question using only the emails in the JSON list you are given. Never invent emails or details.
-Categories: work, jobs (job applications), promotions, spam, other, drafts (written by the user, not yet sent).
+Categories: work, jobs (job applications), personal, finance (bills and receipts), travel, newsletters, promotions, spam, other, drafts (written by the user, not yet sent).
+Each email has a date (YYYY-MM-DD), a total sizeKb and an attachmentKb (0 means no attachment); 1024 KB is 1 MB. Use them for questions about age or size.
 "kept" marks a promotion the user wants to keep; never suggest deleting a kept email.
 Reply in the language of the question, in at most four short sentences of plain text without markdown.
 Explain briefly why the emails you picked match. In emailIds list the ids of every email your answer refers to, most relevant first; use an empty list when none match.
@@ -44,7 +48,7 @@ export const askAssistant = createServerFn({ method: "POST" })
         input: [
           {
             role: "user",
-            content: `Emails:\n${JSON.stringify(data.emails)}\n\nQuestion: ${data.question}`,
+            content: `Today is ${DEMO_NOW.slice(0, 10)}.\nEmails:\n${JSON.stringify(data.emails)}\n\nQuestion: ${data.question}`,
           },
         ],
         text: {
