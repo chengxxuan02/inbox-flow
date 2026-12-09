@@ -44,7 +44,7 @@
 - [x] Clean Up with preview, confirmation and undo
 - [x] Subscriptions, Insights with health score, Automations, Settings
 - [x] AI Assistant asks permission before email details are sent to AI
-- [ ] Real sign-in and real Gmail connection — not started; the user chose to stay in demo mode
+- [ ] Real sign-in and real Gmail connection — requested; waits on private sign-in approval and a configured Google App User Connector client
 - [x] Ivory and sage design with dark mode — see "InboxFlow redesign" below
 
 # Paid subscriptions, job alerts, delete everywhere
@@ -64,4 +64,4 @@
 - [x] Subscriptions: sender cards, filters, grid and table views
 - [x] AI Assistant as a right-hand panel
 - [x] Health score gauge with five factors
-- [ ] Real sign-in and real Gmail connection — waits on the user's go-ahead; the site stays in demo mode
+- [ ] Real sign-in and real Gmail connection — requested; waits on private sign-in approval and a configured Google App User Connector client
