@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, RotateCcw, Undo2, X } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
+import { ArrowLeft, CheckCircle2, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
 
 import { AccountSwitcher } from "@/components/email-cleaner/account-switcher";
 import { AppSidebar, type PageView } from "@/components/email-cleaner/app-sidebar";
@@ -18,6 +19,7 @@ import { SmartInboxView } from "@/components/email-cleaner/smart-inbox-view";
 import { SpamView } from "@/components/email-cleaner/spam-view";
 import { SubscriptionsView } from "@/components/email-cleaner/subscriptions-view";
 import { TrashView } from "@/components/email-cleaner/trash-view";
+import { ThemeToggle } from "@/components/inboxflow/motion-bits";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import {
@@ -32,6 +34,7 @@ import {
 import { applyAutomations, defaultRules, type AutomationRule } from "@/lib/automation-logic";
 import { paidSubscriptionsOf } from "@/lib/paid-subscriptions";
 import type { IndexSearch } from "@/routes/index";
+import { cn } from "@/lib/utils";
 import {
   ALL_ACCOUNTS,
   applyAdvertisementSorting,
@@ -76,6 +79,9 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
   const [aiConsent, setAiConsent] = useState(false);
   const [autoDeleteAlerts, setAutoDeleteAlerts] = useState(false);
   const [remindersOff, setRemindersOff] = useState<Set<string>>(new Set());
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  // The panel is created the first time it is opened and then kept, so its answers survive closing it.
+  const [assistantUsed, setAssistantUsed] = useState(false);
   const [notice, setNoticeText] = useState("");
   // The stored emails as they were before the last undoable action.
   const [undoSnapshot, setUndoSnapshot] = useState<EmailMessage[] | null>(null);
@@ -108,6 +114,23 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
   const openEmailById = (id: string) => {
     setOpenEmailId(id);
     setStoredEmails((current) => current.map((email) => (email.id === id ? { ...email, unread: false } : email)));
+  };
+
+  /** Marks an email as read for the Smart Inbox preview, without opening the full details. */
+  const previewEmail = (id: string) => {
+    setStoredEmails((current) => (current.some((email) => email.id === id && email.unread) ? current.map((email) => (email.id === id ? { ...email, unread: false } : email)) : current));
+  };
+
+  /** One clean-up step: some emails to trash, others to the archive, undone together. */
+  const cleanUp = (trashIds: string[], archiveIds: string[]) => {
+    if (trashIds.length + archiveIds.length === 0) return;
+    closeIfOpen([...trashIds, ...archiveIds]);
+    const toArchive = new Set(archiveIds);
+    setStoredEmails((current) =>
+      setTrashed(current, new Set(trashIds), true).map((email) => (toArchive.has(email.id) ? { ...email, archived: true } : email)),
+    );
+    const parts = [trashIds.length > 0 ? `${count(trashIds.length)} moved to trash` : "", archiveIds.length > 0 ? `${count(archiveIds.length)} archived` : ""];
+    setNotice(`${parts.filter(Boolean).join(" and ")}.`, storedEmails);
   };
 
   const move = (email: EmailMessage, category: EmailCategory) => {
@@ -288,11 +311,12 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
     setAutoDeleteAlerts(false);
     setRemindersOff(new Set());
     setOpenEmailId(null);
-    setNotice("The sample inbox has been restored.");
+    setNotice("The demo has been reset. Every sample email is back.");
   };
 
   return (
-    <SidebarProvider style={{ "--sidebar-width": "21rem" } as CSSProperties}>
+    <MotionConfig reducedMotion="user">
+    <SidebarProvider style={{ "--sidebar-width": "20rem" } as CSSProperties}>
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar
           view={view}
@@ -307,16 +331,33 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b bg-card px-3 sm:px-5">
+          <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
               <SidebarTrigger className="shrink-0" aria-label="Toggle email sidebar" />
               <AccountSwitcher accounts={accounts} activeAccountId={activeAccountId} onChange={changeAccount} onAdd={addAccount} />
-              <span className="hidden shrink-0 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground md:inline">Demo mode</span>
+              <span className="hidden shrink-0 rounded-full bg-peach px-2.5 py-1 text-xs font-medium md:inline" title="Sample emails only. Nothing real is connected.">Demo mode</span>
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <Button variant="ghost" size="sm" onClick={resetSample} aria-label="Reset sample">
+              {view !== "assistant" && (
+                <Button
+                  variant={assistantOpen ? "secondary" : "ghost"}
+                  size="sm"
+                  aria-expanded={assistantOpen}
+                  aria-controls="assistant-panel"
+                  aria-label="Assistant"
+                  onClick={() => {
+                    setAssistantUsed(true);
+                    setAssistantOpen(!assistantOpen);
+                  }}
+                >
+                  <Sparkles aria-hidden="true" />
+                  <span className="hidden sm:inline">Assistant</span>
+                </Button>
+              )}
+              <ThemeToggle />
+              <Button variant="ghost" size="sm" onClick={resetSample} aria-label="Reset demo">
                 <RotateCcw aria-hidden="true" />
-                <span className="hidden lg:inline">Reset sample</span>
+                <span className="hidden lg:inline">Reset demo</span>
               </Button>
               <Button variant="outline" size="sm" onClick={onDisconnect} aria-label="Disconnect">
                 <ArrowLeft aria-hidden="true" />
@@ -325,9 +366,9 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+          <main className={cn("mx-auto w-full flex-1 p-4 sm:p-6 lg:p-8", view === "inbox" ? "max-w-[104rem]" : "max-w-7xl")}>
             {notice && (
-              <div className="mb-5 flex items-start justify-between gap-4 rounded-md border bg-card px-4 py-3 text-sm" role="status">
+              <div className="mb-5 flex items-start justify-between gap-4 rounded-2xl border bg-card px-4 py-3 text-sm shadow-soft" role="status">
                 <div className="flex gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                   <span>{notice}</span>
@@ -344,6 +385,7 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
               </div>
             )}
 
+            <motion.div key={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: "easeOut" }}>
             {view === "dashboard" && (
               <DashboardView
                 emails={emails}
@@ -375,13 +417,24 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
                 archivedEmails={archivedEmails}
                 search={search}
                 onOpenEmail={openEmailById}
+                onPreview={previewEmail}
                 onTrash={trash}
                 onArchive={archive}
                 onUnarchive={unarchive}
                 onSetUnread={setUnread}
               />
             )}
-            {view === "cleanup" && <CleanupView emails={emails} onOpenEmail={openEmailById} onTrash={trash} onArchive={archive} />}
+            {view === "cleanup" && (
+              <CleanupView
+                emails={emails}
+                unsubscribed={unsubscribed}
+                onOpenEmail={openEmailById}
+                onTrash={trash}
+                onArchive={archive}
+                onCleanUp={cleanUp}
+                onUndo={undo}
+              />
+            )}
             {view === "subscriptions" && (
               <SubscriptionsView
                 emails={emails}
@@ -455,9 +508,40 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
               <TrashView emails={trashedEmails} onOpenEmail={openEmailById} onRestore={restore} onDeleteForever={deleteForever} />
             )}
 
-            <p className="mt-6 text-xs text-muted-foreground">Sample data · All actions in this demo are simulated.</p>
+            </motion.div>
+
+            <p className="mt-8 text-xs text-muted-foreground">Demo mode · Sample emails only. Every action is simulated until a real email account is connected.</p>
           </main>
         </div>
+
+        {assistantUsed && view !== "assistant" && (
+          <aside
+            id="assistant-panel"
+            aria-label="AI Assistant panel"
+            className={cn(
+              "fixed inset-y-0 right-0 z-40 w-full max-w-md overflow-y-auto border-l bg-background shadow-lift 2xl:sticky 2xl:top-0 2xl:z-10 2xl:h-screen 2xl:w-[27rem] 2xl:max-w-none 2xl:shrink-0 2xl:shadow-none",
+              !assistantOpen && "hidden",
+            )}
+          >
+            <div className="flex justify-end px-3 pt-3">
+              <Button variant="ghost" size="sm" onClick={() => setAssistantOpen(false)}>
+                <X aria-hidden="true" />
+                Close
+              </Button>
+            </div>
+            <div className="px-5 pb-8">
+              <AssistantView
+                emails={emails}
+                onOpenEmail={openEmailById}
+                onTrash={trash}
+                aiConsent={aiConsent}
+                onAllowAi={() => setAiConsent(true)}
+                initialQuestion=""
+                onInitialQuestionUsed={() => undefined}
+              />
+            </div>
+          </aside>
+        )}
       </div>
 
       <EmailDetail
@@ -473,5 +557,6 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
         onDeleteForever={deleteForever}
       />
     </SidebarProvider>
+    </MotionConfig>
   );
 }

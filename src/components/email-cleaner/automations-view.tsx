@@ -47,7 +47,7 @@ export function AutomationsView({ rules, emails, onChange }: AutomationsViewProp
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Automations</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Automations</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Optional rules that tidy your inbox for you. Every rule is off until you switch it on, and switching it off undoes what it did.
           </p>
@@ -62,7 +62,7 @@ export function AutomationsView({ rules, emails, onChange }: AutomationsViewProp
         {rules.map((rule) => {
           const affected = emails.filter((email) => ruleMatches(rule, email)).length;
           return (
-            <li key={rule.id} className="rounded-lg border bg-card p-4 sm:p-5" aria-label={rule.name}>
+            <li key={rule.id} className="rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label={rule.name}>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
                 <div className="min-w-0">
                   <Label htmlFor={`rule-${rule.id}`} className="text-sm font-medium">{rule.name}</Label>
@@ -102,7 +102,7 @@ export function AutomationsView({ rules, emails, onChange }: AutomationsViewProp
           );
         })}
         {rules.length === 0 && (
-          <li className="rounded-lg border bg-card px-6 py-14 text-center text-sm text-muted-foreground">No rules yet. Create one to get started.</li>
+          <li className="rounded-2xl border bg-card shadow-soft px-6 py-14 text-center text-sm text-muted-foreground">No rules yet. Create one to get started.</li>
         )}
       </ul>
 

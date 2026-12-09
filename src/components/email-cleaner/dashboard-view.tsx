@@ -59,14 +59,14 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         Your inbox at a glance. Select any number, chart or group to open its emails.
       </p>
 
       {overview}
 
-      <h2 className="mt-8 text-sm font-medium">Groups</h2>
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">Groups</h2>
 
       <nav className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Dashboard groups">
         {data.map((group) => (
@@ -76,7 +76,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
             search={{ view: group.id }}
             data-testid={`stat-${group.id}`}
             className={cn(
-              "block rounded-lg border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "block rounded-2xl border p-4 shadow-soft transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               group.alert
                 ? "border-destructive bg-destructive-soft text-destructive hover:bg-destructive-soft/70"
                 : "bg-card hover:bg-accent",
@@ -104,7 +104,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
           to="/"
           search={{ view: "trash" }}
           data-testid="stat-trash"
-          className="block rounded-lg border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="block rounded-2xl border bg-card shadow-soft p-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -115,7 +115,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
         </Link>
       </nav>
 
-      <section className="mt-4 rounded-lg border bg-card p-5" aria-labelledby="breakdown-title">
+      <section className="mt-4 rounded-2xl border bg-card shadow-soft p-5" aria-labelledby="breakdown-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="breakdown-title" className="text-sm font-medium">Inbox breakdown</h2>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -149,7 +149,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
       </section>
 
       {!autoSortAds && unsortedAdCount > 0 && (
-        <section className="mt-4 flex flex-col justify-between gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center" aria-label="Advertisement suggestion">
+        <section className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border bg-card shadow-soft p-4 sm:flex-row sm:items-center" aria-label="Advertisement suggestion">
           <p className="text-sm">
             <span className="font-medium">{unsortedAdCount} advertisement {unsortedAdCount === 1 ? "email is" : "emails are"} outside Promotions.</span>{" "}
             <span className="text-muted-foreground">Turn on automatic sorting to file them for you.</span>
@@ -180,7 +180,7 @@ export function DashboardView({ emails, autoSortAds, unsortedAdCount, trashCount
           return (
             <section
               key={group.id}
-              className={cn("overflow-hidden rounded-lg border bg-card", group.alert && "border-destructive")}
+              className={cn("overflow-hidden rounded-2xl border bg-card shadow-soft", group.alert && "border-destructive")}
               aria-label={group.label}
             >
               <div className="flex items-start gap-3 border-b px-4 py-3.5 sm:px-5">
@@ -261,7 +261,7 @@ export function GroupView({ group, emails, onOpenEmail, onTrash }: GroupViewProp
           Dashboard
         </Link>
       </Button>
-      <h1 className={cn("flex items-center gap-2.5 text-2xl font-semibold tracking-tight", alert && "text-destructive")}>
+      <h1 className={cn("flex items-center gap-2.5 text-3xl font-bold tracking-tight", alert && "text-destructive")}>
         {alert && <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden="true" />}
         {meta.label}
       </h1>
@@ -280,7 +280,7 @@ export function GroupView({ group, emails, onOpenEmail, onTrash }: GroupViewProp
         </Button>
       </SelectionBar>
 
-      <section className={cn("mt-5 overflow-hidden rounded-lg border bg-card", alert && "border-destructive")} aria-label={`${meta.label} emails`}>
+      <section className={cn("mt-5 overflow-hidden rounded-2xl border bg-card shadow-soft", alert && "border-destructive")} aria-label={`${meta.label} emails`}>
         {items.length > 0 && (
           <label className="flex items-center gap-3 border-b px-4 py-3 text-sm text-muted-foreground sm:px-5">
             <Checkbox checked={allSelected} onCheckedChange={() => selection.setMany(ids, !allSelected)} />

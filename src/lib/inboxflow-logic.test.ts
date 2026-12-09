@@ -14,8 +14,8 @@ if (!first) throw new Error("expected sample emails");
 const make = (overrides: Partial<EmailMessage>): EmailMessage => ({ ...first, kept: false, needsReply: false, urgent: false, unread: false, ...overrides });
 
 describe("sample inbox", () => {
-  it("has at least 200 emails with unique ids", () => {
-    expect(inbox.length).toBeGreaterThanOrEqual(200);
+  it("has at least 500 emails with unique ids", () => {
+    expect(inbox.length).toBeGreaterThanOrEqual(500);
     expect(new Set(inbox.map((email) => email.id)).size).toBe(inbox.length);
   });
 
@@ -129,15 +129,23 @@ describe("subscriptions", () => {
 });
 
 describe("inbox health score", () => {
+  it("loses 20 points when every email is older than 180 days, and up to 15 when the inbox doubles in a month", () => {
+    const old = [make({ id: "1", category: "work", date: "2026-01-05T09:00:00" })];
+    expect(inboxHealth(old, new Set()).score).toBe(80);
+    const recent = ["a", "b", "c", "d"].map((id) => make({ id, category: "work", date: "2026-12-01T09:00:00" }));
+    const earlier = ["e", "f"].map((id) => make({ id, category: "work", date: "2026-10-25T09:00:00" }));
+    expect(inboxHealth([...recent, ...earlier], new Set()).factors.find((factor) => factor.id === "growth")?.lost).toBe(15);
+  });
+
   it("is 100 for an empty inbox", () => {
     expect(inboxHealth([], new Set()).score).toBe(100);
   });
 
-  it("loses 40 points when everything is unread and 35 when everything is clutter", () => {
+  it("loses 30 points when everything is unread and 20 when everything is clutter", () => {
     const allUnreadWork = [make({ id: "1", category: "work", unread: true })];
-    expect(inboxHealth(allUnreadWork, new Set()).score).toBe(60);
+    expect(inboxHealth(allUnreadWork, new Set()).score).toBe(70);
     const readSpam = [make({ id: "1", category: "spam", unread: false })];
-    expect(inboxHealth(readSpam, new Set()).score).toBe(65);
+    expect(inboxHealth(readSpam, new Set()).score).toBe(80);
   });
 
   it("explains itself: the factors add up to the points lost", () => {

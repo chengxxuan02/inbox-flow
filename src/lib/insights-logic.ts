@@ -24,6 +24,8 @@ export interface Subscription {
   /** Four or more emails, opened less than one time in five. */
   inactive: boolean;
   unsubscribed: boolean;
+  unread: number;
+  storageKb: number;
 }
 
 /** Every sender of promotions or newsletters, busiest first. */
@@ -50,6 +52,8 @@ export function subscriptionsOf(emails: EmailMessage[], unsubscribed: Set<string
         lastLabel: newest?.receivedAt ?? "",
         readRate,
         inactive: items.length >= 4 && readRate < 0.2,
+        unread: items.filter((email) => email.unread).length,
+        storageKb: totalSizeKb(items),
         unsubscribed: unsubscribed.has(sender),
       };
     })
@@ -155,8 +159,10 @@ export function topSenders(emails: EmailMessage[], limit = 6): { sender: string;
     .slice(0, limit);
 }
 
+export const OLD_EMAIL_DAYS = 180;
+
 export interface HealthFactor {
-  id: "unread" | "clutter" | "subscriptions";
+  id: "unread" | "clutter" | "subscriptions" | "growth" | "old";
   label: string;
   detail: string;
   lost: number;
@@ -173,14 +179,20 @@ export interface InboxHealth {
 }
 
 /**
- * Inbox health from 0 to 100. Starts at 100 and loses up to 40 points for the share of unread emails,
- * up to 35 for the share of promotions, newsletters and spam, and 1.5 points per active subscription up to 25.
+ * Inbox health from 0 to 100. Starts at 100 and loses up to 30 points for the share of unread emails,
+ * up to 20 for the share of promotions and spam, 1 point per active newsletter or promotion sender up to 15,
+ * up to 15 when the last 30 days brought more email than the 30 before, and up to 20 for the share of
+ * emails older than 180 days.
  */
 export function inboxHealth(emails: EmailMessage[], unsubscribed: Set<string>, now: string = DEMO_NOW): InboxHealth {
   const total = emails.length;
   const unread = emails.filter((email) => email.unread).length;
-  const clutter = emails.filter((email) => ["promotions", "newsletters", "spam"].includes(email.category)).length;
+  const clutter = emails.filter((email) => email.category === "promotions" || email.category === "spam").length;
   const subscriptions = subscriptionsOf(emails, unsubscribed, now).filter((item) => !item.unsubscribed).length;
+  const recent = emails.filter((email) => daysOld(email, now) < 30).length;
+  const before = emails.filter((email) => daysOld(email, now) >= 30 && daysOld(email, now) < 60).length;
+  const growth = before === 0 ? 0 : (recent - before) / before;
+  const old = emails.filter((email) => daysOld(email, now) > OLD_EMAIL_DAYS).length;
   const share = (part: number) => (total === 0 ? 0 : part / total);
   const percent = (part: number) => `${Math.round(share(part) * 100)}%`;
 
@@ -189,32 +201,122 @@ export function inboxHealth(emails: EmailMessage[], unsubscribed: Set<string>, n
       id: "unread",
       label: "Unread emails",
       detail: `${unread} of ${total} emails are unread (${percent(unread)}).`,
-      lost: Math.round(share(unread) * 40),
-      max: 40,
+      lost: Math.round(share(unread) * 30),
+      max: 30,
       suggestion: "Open or clear your unread emails, starting with the oldest.",
       view: "inbox",
     },
     {
       id: "clutter",
       label: "Promotional clutter",
-      detail: `${clutter} of ${total} emails are promotions, newsletters or spam (${percent(clutter)}).`,
-      lost: Math.round(share(clutter) * 35),
-      max: 35,
-      suggestion: "Use Clean Up to remove old promotions and newsletters.",
+      detail: `${clutter} of ${total} emails are promotions or spam (${percent(clutter)}).`,
+      lost: Math.round(share(clutter) * 20),
+      max: 20,
+      suggestion: "Use Clean Up to remove old promotions.",
       view: "cleanup",
     },
     {
       id: "subscriptions",
-      label: "Subscription volume",
-      detail: `${subscriptions} active ${subscriptions === 1 ? "subscription" : "subscriptions"}.`,
-      lost: Math.min(25, Math.round(subscriptions * 1.5)),
-      max: 25,
+      label: "Newsletter volume",
+      detail: `${subscriptions} active newsletter and promotion ${subscriptions === 1 ? "sender" : "senders"}.`,
+      lost: Math.min(15, subscriptions),
+      max: 15,
       suggestion: "Unsubscribe from senders you rarely read.",
       view: "subscriptions",
+    },
+    {
+      id: "growth",
+      label: "Inbox growth",
+      detail:
+        before === 0
+          ? `${recent} emails in the last 30 days; nothing earlier to compare with.`
+          : `${recent} emails in the last 30 days, ${before} in the 30 days before.`,
+      lost: Math.max(0, Math.min(15, Math.round(growth * 30))),
+      max: 15,
+      suggestion: "Your inbox is growing faster than before. Unsubscribe or add an automation to slow it down.",
+      view: "subscriptions",
+    },
+    {
+      id: "old",
+      label: "Old and inactive emails",
+      detail: `${old} of ${total} emails are older than ${OLD_EMAIL_DAYS} days (${percent(old)}).`,
+      lost: Math.round(share(old) * 20),
+      max: 20,
+      suggestion: "Archive or clear old emails you no longer need.",
+      view: "cleanup",
     },
   ];
   const score = Math.max(0, 100 - factors.reduce((sum, factor) => sum + factor.lost, 0));
   return { score, factors };
+}
+
+export interface MonthCount {
+  /** First and last day of the month, YYYY-MM-DD. */
+  from: string;
+  to: string;
+  label: string;
+  count: number;
+  /** Emails in the inbox by the end of this month, counting only the months shown. */
+  running: number;
+}
+
+/** Emails received per calendar month, oldest first, ending with the current month. */
+export function monthlyGrowth(emails: EmailMessage[], count = 12, now: string = DEMO_NOW): MonthCount[] {
+  const year = Number(now.slice(0, 4));
+  const month = Number(now.slice(5, 7)) - 1;
+  let running = 0;
+  return Array.from({ length: count }, (_, index) => {
+    const start = new Date(Date.UTC(year, month - (count - 1 - index), 1));
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
+    const from = start.toISOString().slice(0, 10);
+    const to = end.toISOString().slice(0, 10);
+    const received = emails.filter((email) => dayKey(email.date) >= from && dayKey(email.date) <= to).length;
+    running += received;
+    return { from, to, label: months[start.getUTCMonth()] ?? "", count: received, running };
+  });
+}
+
+export interface StorageNode {
+  id: string;
+  label: string;
+  category: CategoryCount["category"];
+  /** Set on sender nodes only. */
+  sender?: string;
+  emails: number;
+  attachmentKb: number;
+  value?: number;
+  children?: StorageNode[];
+}
+
+/** Storage by category, then by sender (the largest `perCategory` senders, the rest combined). */
+export function storageTree(emails: EmailMessage[], perCategory = 6): StorageNode[] {
+  const byCategory = new Map<CategoryCount["category"], Map<string, EmailMessage[]>>();
+  for (const email of emails) {
+    const category = baseSmartCategory(email);
+    if (!category) continue;
+    const senders = byCategory.get(category) ?? new Map<string, EmailMessage[]>();
+    senders.set(email.sender, [...(senders.get(email.sender) ?? []), email]);
+    byCategory.set(category, senders);
+  }
+  const attachments = (items: EmailMessage[]) => items.reduce((sum, email) => sum + email.attachmentKb, 0);
+  return [...byCategory.entries()].map(([category, senders]) => {
+    const sorted = [...senders.entries()].sort((a, b) => totalSizeKb(b[1]) - totalSizeKb(a[1]));
+    const children: StorageNode[] = sorted.slice(0, perCategory).map(([sender, items]) => ({
+      id: `${category}/${sender}`,
+      label: sender,
+      category,
+      sender,
+      emails: items.length,
+      attachmentKb: attachments(items),
+      value: totalSizeKb(items),
+    }));
+    const rest = sorted.slice(perCategory).flatMap(([, items]) => items);
+    if (rest.length > 0) {
+      children.push({ id: `${category}/others`, label: "Other senders", category, emails: rest.length, attachmentKb: attachments(rest), value: totalSizeKb(rest) });
+    }
+    const all = sorted.flatMap(([, items]) => items);
+    return { id: category, label: smartCategoryLabels[category], category, emails: all.length, attachmentKb: attachments(all), children };
+  });
 }
 
 export interface PeriodReport {

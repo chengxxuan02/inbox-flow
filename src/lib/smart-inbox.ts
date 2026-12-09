@@ -113,3 +113,21 @@ export function filterEmails(emails: EmailMessage[], filters: InboxFilters): Ema
     return b.date.localeCompare(a.date);
   });
 }
+
+/** A short rule-based summary for the preview pane. It is not written by an AI model and is labelled as simulated. */
+export function simulatedSummary(email: EmailMessage, now: string = DEMO_NOW): string[] {
+  const base = baseSmartCategory(email);
+  const points = [`${email.category === "drafts" ? "A draft to" : "From"} ${email.sender}: ${email.snippet}`];
+  if (isUrgent(email)) points.push("Marked urgent and still waiting for your reply.");
+  else if (email.needsReply) points.push("Someone is waiting for your reply.");
+  if (email.attachmentKb > 0) points.push(`Includes an attachment of ${formatSize(email.attachmentKb)}.`);
+  const age = daysOld(email, now);
+  if (base === "promotions" || base === "newsletters") {
+    points.push(age > 60 ? `It is ${age} days old, so it is probably out of date.` : "No reply is expected.");
+  } else if (base === "low") {
+    points.push("Low priority: safe to skip.");
+  } else if (!email.needsReply) {
+    points.push(email.unread ? "You have not opened it yet." : "You have already read it; no action is waiting.");
+  }
+  return points;
+}

@@ -105,7 +105,7 @@ export function PromotionsView({
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Promotions</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Promotions</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Keep the offers and newsletters you find useful, and let advertisements sort themselves.
           </p>
@@ -118,7 +118,7 @@ export function PromotionsView({
         )}
       </div>
 
-      <section className="mt-6 rounded-lg border bg-card p-5" aria-label="Automatic advertisement sorting">
+      <section className="mt-6 rounded-2xl border bg-card shadow-soft p-5" aria-label="Automatic advertisement sorting">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
           <div className="flex min-w-0 gap-3">
             <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -151,7 +151,7 @@ export function PromotionsView({
         </p>
       </section>
 
-      <section className="mt-4 rounded-lg border bg-card p-5" aria-label="Group by company">
+      <section className="mt-4 rounded-2xl border bg-card shadow-soft p-5" aria-label="Group by company">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
           <div className="flex min-w-0 gap-3">
             <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -180,11 +180,11 @@ export function PromotionsView({
       </SelectionBar>
 
       {promotions.length === 0 ? (
-        <div className="mt-4 rounded-lg border bg-card px-6 py-14 text-center text-sm text-muted-foreground">No promotions to review right now.</div>
+        <div className="mt-4 rounded-2xl border bg-card shadow-soft px-6 py-14 text-center text-sm text-muted-foreground">No promotions to review right now.</div>
       ) : groupedByCompany ? (
         <div data-testid="company-groups">
           {companies.map((group) => (
-            <section key={group.company} className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label={`Emails from ${group.company}`}>
+            <section key={group.company} className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft" aria-label={`Emails from ${group.company}`}>
               <SectionHeader
                 title={group.company}
                 emails={group.emails}
@@ -197,17 +197,17 @@ export function PromotionsView({
         </div>
       ) : autoSortAds ? (
         <>
-          <section className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label="Advertisements">
+          <section className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft" aria-label="Advertisements">
             <SectionHeader title="Advertisements" emails={advertisements} selection={selection} />
             {advertisements.length > 0 ? renderList(advertisements) : <Empty text="No advertisements." />}
           </section>
-          <section className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label="Newsletters and updates">
+          <section className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft" aria-label="Newsletters and updates">
             <SectionHeader title="Newsletters and updates" emails={others} selection={selection} />
             {others.length > 0 ? renderList(others) : <Empty text="No other promotions." />}
           </section>
         </>
       ) : (
-        <section className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label="All promotions">
+        <section className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft" aria-label="All promotions">
           <SectionHeader title="All promotions" emails={promotions} selection={selection} />
           {renderList(promotions)}
         </section>

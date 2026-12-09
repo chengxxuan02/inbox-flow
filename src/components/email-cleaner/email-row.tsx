@@ -37,7 +37,7 @@ export function EmailRow({ email, onOpen, badges, actions, showSnippet = true, s
           className="min-w-0 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="flex items-center gap-2">
-            {email.unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}
+            {email.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />}
             <span className={cn("truncate text-sm", email.unread ? "font-semibold" : "font-medium")}>{sender}</span>
             <span className="shrink-0 text-xs text-muted-foreground">{email.receivedAt}</span>
           </span>
@@ -89,7 +89,7 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
   return (
     <span
       className={cn(
-        "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
+        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium",
         tone === "neutral" && "bg-secondary text-secondary-foreground",
         tone === "success" && "bg-success-soft text-success",
         tone === "danger" && "bg-destructive-soft text-destructive",

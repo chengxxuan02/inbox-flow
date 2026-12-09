@@ -45,10 +45,23 @@
 - [x] Subscriptions, Insights with health score, Automations, Settings
 - [x] AI Assistant asks permission before email details are sent to AI
 - [ ] Real sign-in and real Gmail connection — not started; the user chose to stay in demo mode
-- [ ] Ivory and sage design with dark mode — not started; the user chose to keep the current look
+- [x] Ivory and sage design with dark mode — see "InboxFlow redesign" below
 
 # Paid subscriptions, job alerts, delete everywhere
 
 - [x] Paid subscriptions (e.g. Netflix) with payment reminders on the Subscriptions page
 - [x] Job alerts about new openings detected, grouped by sender, batch delete and automatic delete
 - [x] Delete button on every email in the All emails list, and on Job applications and Spam rows
+
+# InboxFlow redesign (Dec 2026 brief)
+
+- [x] New visual identity: ivory, sage, forest, lavender, peach; Plus Jakarta Sans and Inter; light and dark modes
+- [x] Landing page with hero, animated preview, organising email cards, before/after, features, steps, privacy
+- [x] 500+ sample emails
+- [x] Overview: animated counters, health score, bubble map, storage treemap, year heatmap, more charts, date filter
+- [x] Smart Inbox in three columns with preview, summary and keyboard shortcuts
+- [x] Clean Up: multi-select recommendations, review, progress, before/after, celebration, Focus Clean
+- [x] Subscriptions: sender cards, filters, grid and table views
+- [x] AI Assistant as a right-hand panel
+- [x] Health score gauge with five factors
+- [ ] Real sign-in and real Gmail connection — waits on the user's go-ahead; the site stays in demo mode

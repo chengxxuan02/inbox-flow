@@ -23,7 +23,7 @@ export function SpamView({ emails, onOpenEmail, onNotSpam, onClearSpam, onTrash 
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Spam</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Spam</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Review suspicious or unwanted emails before clearing them.
           </p>
@@ -36,7 +36,7 @@ export function SpamView({ emails, onOpenEmail, onNotSpam, onClearSpam, onTrash 
         )}
       </div>
 
-      <section className="mt-6 overflow-hidden rounded-lg border bg-card" aria-label="Spam emails">
+      <section className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-soft" aria-label="Spam emails">
         {spam.length === 0 ? (
           <p className="px-6 py-14 text-center text-sm text-muted-foreground">No spam. Your inbox is clear.</p>
         ) : (

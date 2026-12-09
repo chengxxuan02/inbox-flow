@@ -26,7 +26,7 @@ export function TrashView({ emails, onOpenEmail, onRestore, onDeleteForever }: T
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Trash</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Trash</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Deleted emails stay here until you remove them for good. Restore anything you still need.
           </p>
@@ -50,7 +50,7 @@ export function TrashView({ emails, onOpenEmail, onRestore, onDeleteForever }: T
         </Button>
       </SelectionBar>
 
-      <section className="mt-6 overflow-hidden rounded-lg border bg-card" aria-label="Deleted emails">
+      <section className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-soft" aria-label="Deleted emails">
         {emails.length === 0 ? (
           <p className="px-6 py-14 text-center text-sm text-muted-foreground">Trash is empty.</p>
         ) : (

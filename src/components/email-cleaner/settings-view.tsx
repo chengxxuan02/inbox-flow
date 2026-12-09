@@ -20,12 +20,12 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
         InboxFlow is running in demo mode: the emails are samples, and nothing is connected to a real mailbox.
       </p>
 
-      <section className="mt-6 rounded-lg border bg-card p-4 sm:p-5" aria-label="Connected accounts">
+      <section className="mt-6 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Connected accounts">
         <h2 className="text-sm font-medium">Connected accounts</h2>
         <ul className="mt-3 divide-y">
           {accounts.map((account) => (
@@ -44,7 +44,7 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
         <p className="mt-2 text-xs text-muted-foreground">Disconnecting an account removes its emails from InboxFlow. Add accounts from the account button at the top.</p>
       </section>
 
-      <section className="mt-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Privacy">
+      <section className="mt-4 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Privacy">
         <h2 className="text-sm font-medium">Privacy</h2>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
           <div className="min-w-0">
@@ -58,7 +58,7 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
         </div>
       </section>
 
-      <section className="mt-4 rounded-lg border bg-card p-4 sm:p-5" aria-label="Your data">
+      <section className="mt-4 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Your data">
         <h2 className="text-sm font-medium">Your data</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           Delete everything InboxFlow holds: your changes, trash, archive, automation rules, unsubscribe choices and assistant permission. In

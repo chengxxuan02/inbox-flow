@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { ChartCard } from "@/components/email-cleaner/overview-section";
+import { ScoreGauge } from "@/components/inboxflow/motion-bits";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import type { EmailMessage } from "@/lib/email-data";
@@ -58,10 +59,10 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
     <div>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Insights</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Email Insights</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">How your inbox is doing, and what would improve it.</p>
         </div>
-        <div className="flex shrink-0 gap-1 self-start rounded-lg border bg-card p-1" role="group" aria-label="Report period">
+        <div className="flex shrink-0 gap-1 self-start rounded-2xl border bg-card shadow-soft p-1" role="group" aria-label="Report period">
           {(Object.keys(periods) as Period[]).map((item) => (
             <Button key={item} variant={period === item ? "secondary" : "ghost"} size="sm" aria-pressed={period === item} onClick={() => setPeriod(item)}>
               {periods[item].label}
@@ -70,19 +71,15 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
         </div>
       </div>
 
-      <section className="mt-6 rounded-lg border bg-card p-4 sm:p-5" aria-label="Inbox health score">
-        <div className="grid gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
-          <div>
-            <h2 className="text-sm font-medium">Inbox health score</h2>
-            <p className="mt-2 text-5xl font-semibold tabular-nums tracking-tight" data-testid="health-score">{health.score}</p>
-            <p className="text-xs text-muted-foreground">out of 100</p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="h-full bg-foreground" style={{ width: `${health.score}%` }} />
-            </div>
+      <section className="mt-6 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Inbox health score">
+        <div className="grid gap-5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-center">
+          <div className="flex flex-col items-center gap-3">
+            <h2 className="text-base font-semibold tracking-tight">Inbox health score</h2>
+            <ScoreGauge score={health.score} size={176} testId="health-score" />
           </div>
           <div>
             <p className="text-sm leading-6 text-muted-foreground">
-              The score starts at 100 and loses points for three things. This is exactly how it was worked out:
+              The score starts at 100 and loses points for five things. This is exactly how it was worked out:
             </p>
             <ul className="mt-3 space-y-3">
               {health.factors.map((factor) => (
@@ -94,6 +91,9 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
                   <p className="tabular-nums">
                     −{factor.lost} <span className="text-muted-foreground">of {factor.max}</span>
                   </p>
+                  <div className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${100 - (factor.lost / factor.max) * 100}%` }} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -120,7 +120,7 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
 
       <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label={`${periods[period].label} report`}>
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-lg border bg-card p-3 sm:p-4">
+          <div key={tile.label} className="rounded-2xl border bg-card shadow-soft p-3 sm:p-4">
             <dt className="text-xs text-muted-foreground">{tile.label}</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums tracking-tight">{tile.value}</dd>
             <dd className="mt-0.5 text-xs text-muted-foreground">{tile.note}</dd>
@@ -141,7 +141,7 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
                     <span className="tabular-nums text-muted-foreground">{item.count}</span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                    <div className="h-full bg-foreground" style={{ width: `${(item.count / busiest) * 100}%` }} />
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${(item.count / busiest) * 100}%` }} />
                   </div>
                 </li>
               ))}
@@ -156,7 +156,7 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
               <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
               <YAxis width={28} tickLine={false} axisLine={false} allowDecimals={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
-              <Line dataKey="count" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+              <Line dataKey="count" type="monotone" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
           </ChartContainer>
         </ChartCard>

@@ -50,22 +50,25 @@ export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam"
 export type PageView = WorkspaceView | "urgent" | "work" | "needsReply" | "drafts";
 
 const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "dashboard", label: "Overview", icon: LayoutDashboard },
+  { id: "inbox", label: "Smart Inbox", icon: Inbox },
+  { id: "cleanup", label: "Clean Up", icon: Brush },
+  { id: "subscriptions", label: "Subscriptions", icon: Bell },
+  { id: "insights", label: "Email Insights", icon: BarChart3 },
+  { id: "assistant", label: "AI Assistant", icon: Sparkles },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+const smartItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
   { id: "jobs", label: "Job applications", icon: FileText },
   { id: "promotions", label: "Promotions", icon: TagIcon },
   { id: "spam", label: "Spam", icon: ShieldAlert },
   { id: "trash", label: "Trash", icon: Trash2 },
+  { id: "automations", label: "Automations", icon: Workflow },
 ];
 
-const smartItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
-  { id: "inbox", label: "Smart Inbox", icon: Inbox },
-  { id: "assistant", label: "AI Assistant", icon: Sparkles },
-  { id: "cleanup", label: "Clean Up", icon: Brush },
-  { id: "subscriptions", label: "Subscriptions", icon: Bell },
-  { id: "insights", label: "Insights", icon: BarChart3 },
-  { id: "automations", label: "Automations", icon: Workflow },
-  { id: "settings", label: "Settings", icon: Settings },
-];
+/** How many emails the sidebar list shows before "Show more". */
+const LIST_STEP = 60;
 
 interface AppSidebarProps {
   view: PageView;
@@ -85,6 +88,7 @@ interface AppSidebarProps {
 export function AppSidebar({ view, emails, trashCount, accountLabel, accountNames, openEmailId, onOpenEmail, onTrash, paymentsDue }: AppSidebarProps) {
   const { setOpenMobile } = useSidebar();
   const [query, setQuery] = useState("");
+  const [listed, setListed] = useState(LIST_STEP);
 
   const counts: Record<WorkspaceView, number | null> = {
     dashboard: null,
@@ -113,8 +117,10 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex h-10 items-center gap-2.5 px-2 font-semibold tracking-tight">
-          <Mail className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span className="group-data-[collapsible=icon]:hidden">InboxFlow</span>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-forest text-forest-foreground group-data-[collapsible=icon]:-ml-1.5">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="font-display text-base font-bold group-data-[collapsible=icon]:hidden">InboxFlow</span>
         </div>
       </SidebarHeader>
 
@@ -143,7 +149,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Smart</SidebarGroupLabel>
+          <SidebarGroupLabel>Folders and rules</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {smartItems.map((item) => (
@@ -188,7 +194,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
               </p>
             ) : (
               <ul aria-label="All emails">
-                {visibleEmails.map((email) => (
+                {visibleEmails.slice(0, listed).map((email) => (
                   <li key={email.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
                     <button
                       type="button"
@@ -203,7 +209,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
                       )}
                     >
                       <span className="flex items-center gap-2">
-                        {email.unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}
+                        {email.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />}
                         <span className={cn("min-w-0 flex-1 truncate text-sm", email.unread ? "font-semibold" : "font-medium")}>
                           {displaySender(email)}
                         </span>
@@ -230,6 +236,15 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
                   </li>
                 ))}
               </ul>
+            )}
+            {visibleEmails.length > listed && (
+              <button
+                type="button"
+                onClick={() => setListed(listed + LIST_STEP)}
+                className="mt-1 w-full rounded-md px-2 py-2 text-left text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                Show {Math.min(LIST_STEP, visibleEmails.length - listed)} more
+              </button>
             )}
           </SidebarGroupContent>
         </SidebarGroup>

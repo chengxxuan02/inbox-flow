@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   Link2,
@@ -18,9 +19,10 @@ const providers: EmailProvider[] = ["Gmail", "Outlook", "Yahoo Mail"];
 
 interface ConnectScreenProps {
   onConnect: (provider: EmailProvider) => void;
+  onBack: () => void;
 }
 
-export function ConnectScreen({ onConnect }: ConnectScreenProps) {
+export function ConnectScreen({ onConnect, onBack }: ConnectScreenProps) {
   const [provider, setProvider] = useState<EmailProvider>("Gmail");
   const [connecting, setConnecting] = useState(false);
 
@@ -33,18 +35,24 @@ export function ConnectScreen({ onConnect }: ConnectScreenProps) {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="mx-auto flex h-16 max-w-6xl items-center px-5 sm:px-8">
-          <div className="flex items-center gap-2.5 font-semibold tracking-tight">
-            <Mail className="h-5 w-5" aria-hidden="true" />
-            <span>InboxFlow</span>
+          <div className="mr-auto flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-forest text-forest-foreground">
+              <Mail className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight">InboxFlow</span>
           </div>
+          <Button variant="ghost" onClick={onBack}>
+            <ArrowLeft aria-hidden="true" />
+            Back
+          </Button>
         </div>
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1fr_420px] lg:items-center lg:gap-20 lg:py-28">
         <section>
-          <p className="mb-4 text-sm font-medium text-muted-foreground">A simpler way to clean up email</p>
-          <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Clear the clutter. Keep what matters.
+          <p className="mb-4 text-sm font-medium text-muted-foreground">Sign in</p>
+          <h1 className="max-w-xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            Connect an inbox to get started.
           </h1>
           <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
             Connect your inbox to find important messages, protect useful promotions, and remove unwanted email with confidence.
@@ -57,7 +65,7 @@ export function ConnectScreen({ onConnect }: ConnectScreenProps) {
               { icon: Trash2, title: "Clean up on your terms", text: "Sort advertisements automatically, keep useful offers, and clear spam." },
             ].map((item) => (
               <div key={item.title} className="flex gap-4">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-card">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-card">
                   <item.icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </div>
                 <div>
@@ -69,7 +77,7 @@ export function ConnectScreen({ onConnect }: ConnectScreenProps) {
           </div>
         </section>
 
-        <section className="rounded-lg border bg-card p-6 shadow-sm sm:p-8" aria-labelledby="connect-title">
+        <section className="rounded-2xl border bg-card p-6 shadow-lift sm:p-8" aria-labelledby="connect-title">
           <h2 id="connect-title" className="text-xl font-semibold tracking-tight">Connect your inbox</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Choose your email provider to get started.</p>
 
@@ -82,7 +90,7 @@ export function ConnectScreen({ onConnect }: ConnectScreenProps) {
                 onClick={() => setProvider(item)}
                 disabled={connecting}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-md border px-4 py-3 text-left text-sm font-medium transition-colors",
+                  "flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors",
                   provider === item ? "border-primary bg-secondary" : "bg-card hover:bg-accent",
                 )}
               >

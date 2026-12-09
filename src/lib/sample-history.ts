@@ -63,7 +63,7 @@ function seeded(seed: number) {
   };
 }
 
-/** Realistic older email for the demo: about eleven months of history, busier in recent weeks. */
+/** Realistic older email for the demo: a full year of history, busier in recent weeks. */
 export function generateHistory(accountId: string, count: number, seed: number): EmailMessage[] {
   const random = seeded(seed);
   const totalWeight = sources.reduce((sum, source) => sum + source.weight, 0);
@@ -75,7 +75,7 @@ export function generateHistory(accountId: string, count: number, seed: number):
     if (!source) break;
     const message = source.messages[Math.floor(random() * source.messages.length)] ?? source.messages[0];
     if (!message) continue;
-    const daysBack = Math.floor(random() ** 1.3 * 330);
+    const daysBack = Math.floor(random() ** 1.3 * 364);
     const when = new Date(LATEST - daysBack * DAY_MS);
     const hour = 7 + Math.floor(random() * 12);
     const minute = Math.floor(random() * 60);

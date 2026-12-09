@@ -11,11 +11,12 @@ import { askAssistant, type AssistantReply } from "@/lib/assistant.functions";
 import type { EmailMessage } from "@/lib/email-data";
 
 const examples = [
-  "Show me all emails related to job applications",
+  "Show me important unread emails",
   "Find promotional emails older than six months",
-  "Summarise my important unread emails",
-  "Find subscriptions I rarely read",
-  "Show emails with large attachments",
+  "Summarise my unread emails",
+  "Find emails related to job applications",
+  "Which subscriptions are creating the most clutter?",
+  "Find emails with large attachments",
 ];
 
 interface Exchange {
@@ -81,7 +82,7 @@ export function AssistantView({ emails, onOpenEmail, onTrash, aiConsent, onAllow
 
   return (
     <div>
-      <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+      <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
         <Sparkles className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         AI Assistant
       </h1>
@@ -92,10 +93,10 @@ export function AssistantView({ emails, onOpenEmail, onTrash, aiConsent, onAllow
       <section className="mt-6" aria-label="Recommendations">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-medium">Recommendations</h2>
-          <Tag>Worked out from your inbox, not by AI</Tag>
+          <Tag>Simulated: worked out by simple rules, not by AI</Tag>
         </div>
         {recommendations.length === 0 ? (
-          <p className="mt-3 rounded-lg border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+          <p className="mt-3 rounded-2xl border bg-card shadow-soft px-6 py-10 text-center text-sm text-muted-foreground">
             Nothing to suggest. This inbox is in good shape.
           </p>
         ) : (
@@ -128,7 +129,7 @@ export function AssistantView({ emails, onOpenEmail, onTrash, aiConsent, onAllow
             sent. You can turn this off in Settings.
           </p>
         ) : (
-          <div className="mt-3 rounded-lg border bg-card p-4" data-testid="ai-consent">
+          <div className="mt-3 rounded-2xl border bg-card shadow-soft p-4" data-testid="ai-consent">
             <p className="text-sm font-medium">Allow the assistant to read email details?</p>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               To answer questions, the sender, subject, date, size and a short preview of each email are sent to an AI model. Full emails are
@@ -208,7 +209,7 @@ function ReviewCard({ label, emails, canTrash, onOpenEmail, onTrash, children }:
   const noun = emails.length === 1 ? "email" : "emails";
 
   return (
-    <article className="overflow-hidden rounded-lg border bg-card">
+    <article className="overflow-hidden rounded-2xl border bg-card shadow-soft">
       <div className="p-4 sm:p-5">
         {children}
         {emails.length > 0 && (

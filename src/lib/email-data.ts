@@ -604,10 +604,10 @@ const secondaryEmails: EmailMessage[] = [
 
 /** The primary account gets the main sample inbox; every other account gets its own copy of the second one. */
 export function sampleEmailsForAccount(accountId: string): EmailMessage[] {
-  if (accountId === PRIMARY_ACCOUNT_ID) return [...sampleEmails, ...generateHistory(PRIMARY_ACCOUNT_ID, 220, 7)];
+  if (accountId === PRIMARY_ACCOUNT_ID) return [...sampleEmails, ...generateHistory(PRIMARY_ACCOUNT_ID, 520, 7)];
   const seed = [...accountId].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return [
     ...secondaryEmails.map((item) => ({ ...item, id: `${accountId}-${item.id}`, accountId })),
-    ...generateHistory(accountId, 90, seed),
+    ...generateHistory(accountId, 160, seed),
   ];
 }

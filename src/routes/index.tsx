@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ConnectScreen } from "@/components/email-cleaner/connect-screen";
+import { LandingPage } from "@/components/inboxflow/landing-page";
 import { Workspace } from "@/components/email-cleaner/workspace";
 import type { PageView } from "@/components/email-cleaner/app-sidebar";
 import type { EmailProvider } from "@/lib/email-data";
@@ -49,12 +50,12 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "InboxFlow — Visualise, organise and clean your inbox" },
+      { title: "InboxFlow — A clearer inbox. A clearer mind." },
       {
         name: "description",
-        content: "See your inbox at a glance, sort it into smart categories, clean up clutter safely, and manage subscriptions.",
+        content: "Visualise, organise and declutter your email with interactive charts, a smart inbox, safe bulk cleaning and subscription management.",
       },
-      { property: "og:title", content: "InboxFlow — Visualise, organise and clean your inbox" },
+      { property: "og:title", content: "InboxFlow — A clearer inbox. A clearer mind." },
       {
         property: "og:description",
         content: "Charts, a smart inbox, an AI assistant, safe clean-up and subscription management for a busy inbox.",
@@ -68,12 +69,26 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [provider, setProvider] = useState<EmailProvider | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const search = Route.useSearch();
   const view = pageViews.find((item) => item === search.view) ?? "dashboard";
 
-  return provider ? (
-    <Workspace provider={provider} view={view} search={search} onDisconnect={() => setProvider(null)} />
+  if (provider) {
+    return (
+      <Workspace
+        provider={provider}
+        view={view}
+        search={search}
+        onDisconnect={() => {
+          setProvider(null);
+          setSigningIn(false);
+        }}
+      />
+    );
+  }
+  return signingIn ? (
+    <ConnectScreen onConnect={setProvider} onBack={() => setSigningIn(false)} />
   ) : (
-    <ConnectScreen onConnect={setProvider} />
+    <LandingPage onGetStarted={() => setSigningIn(true)} onDemo={() => setProvider("Gmail")} />
   );
 }
