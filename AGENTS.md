@@ -47,7 +47,7 @@ use the editor.
 - Paid subscriptions are derived from finance emails by `paidSubscriptionsOf` (`src/lib/paid-subscriptions.ts`) and job alerts by `isJobAlert` (`src/lib/email-logic.ts`); neither is stored on the email.
 
 - Colours, fonts and shadows are tokens in `src/styles.css`; charts read `--chart-1..8` via `categoryColorVar`/`useCssColors`. Why: light and dark stay in step (hex only in `src/lib/brand.ts`, for confetti).
-- Nivo charts (`src/components/inboxflow/nivo-charts.tsx`) load through `React.lazy` + `Suspense`. Why: browser-only and heavy.
+- Nivo charts (`src/components/inboxflow/nivo-charts.tsx`) load via `React.lazy` + `Suspense`: browser-only, heavy.
 - `/` is public and session-aware: landing when signed out, `AccountHome` (Connect Gmail, then the real inbox) when signed in, and the sample workspace after "Try Interactive Demo"; sign-in lives at `/auth`. Why: every workspace link targets `/`, and a route change would lose the in-memory inbox.
 - Multi-step clean-ups use `cleanUp(trashIds, archiveIds)` in `workspace.tsx`. Why: one Undo.
 - Motion uses `motion/react` under `MotionConfig reducedMotion="user"`; shared pieces: `src/components/inboxflow/motion-bits.tsx`.
