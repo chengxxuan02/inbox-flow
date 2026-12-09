@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, LoaderCircle, LogOut, Mail, ShieldCheck, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, LoaderCircle, LogOut, Mail, ShieldCheck, Trash2 } from "lucide-react";
 
 import { GoogleLogo } from "@/components/inboxflow/sign-in-buttons";
 import { ThemeToggle } from "@/components/inboxflow/motion-bits";
@@ -75,6 +75,11 @@ export function ConnectScreen({ signedInAs, reconnect, loadProblem, onConnected,
   const complete = useServerFn(completeGmailConnection);
   const [connecting, setConnecting] = useState(false);
   const [problem, setProblem] = useState("");
+  // Inside another page (such as an editor preview) Google's window can be refused, so offer the app in its own tab.
+  const [embeddedUrl, setEmbeddedUrl] = useState("");
+  useEffect(() => {
+    if (window.self !== window.top) setEmbeddedUrl(window.location.origin);
+  }, []);
 
   const connect = async () => {
     setProblem("");
@@ -176,6 +181,15 @@ export function ConnectScreen({ signedInAs, reconnect, loadProblem, onConnected,
           <p className="mt-3 min-h-5 text-sm leading-6 text-destructive" role="alert">
             {problem}
           </p>
+          {embeddedUrl && (
+            <div className="mb-3 rounded-xl border bg-secondary px-4 py-3 text-sm leading-6">
+              <p>If Google says it “refused to connect”, open InboxFlow in its own tab, sign in and connect there.</p>
+              <a href={embeddedUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline">
+                Open InboxFlow in a new tab
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          )}
           <Button variant="ghost" className="mt-1 w-full text-muted-foreground" onClick={onDemo} disabled={connecting}>
             Explore the sample inbox instead
           </Button>
