@@ -35,7 +35,8 @@ export const Route = createFileRoute("/api/oauth/google/return")({
     const message = {
       type: result.success ? "appUserConnectorOAuthComplete" : "appUserConnectorOAuthFailed",
       connectorId: result.connectorId,
-      code: result.code ?? null
+      code: result.code ?? null,
+      error: result.error ?? null
     };
     if (window.opener && window.opener !== window) {
       window.opener.postMessage(message, window.location.origin);

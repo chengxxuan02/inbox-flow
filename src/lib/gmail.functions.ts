@@ -82,7 +82,7 @@ export const startGmailConnect = createServerFn({ method: "POST" })
       returnUrl,
       credentialsConfiguration: { scopes: GOOGLE_MAIL_SCOPES },
     });
-    return { authorizationUrl };
+    return { authorizationUrl, returnOrigin: new URL(returnUrl).origin };
   });
 
 export const completeGmailConnection = createServerFn({ method: "POST" })

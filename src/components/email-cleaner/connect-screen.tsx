@@ -32,7 +32,8 @@ function waitForOAuthCompletion(popup: Window) {
         return;
       }
       popup.close();
-      reject(new Error("failed"));
+      const detail = typeof event.data?.error === "string" ? event.data.error.slice(0, 200) : "";
+      reject(new Error(`failed:${detail}`));
     };
     window.addEventListener("message", onMessage);
     poll = window.setInterval(() => {
@@ -41,6 +42,14 @@ function waitForOAuthCompletion(popup: Window) {
       reject(new Error("closed"));
     }, 500);
   });
+}
+
+/** Turns the reason the Google window reported into a sentence the user can act on. */
+export function failureText(detail: string): string {
+  if (/access_denied|denied|cancel/i.test(detail)) return "Access was not allowed on Google's screen, so Gmail was not connected. Press Connect Gmail to try again.";
+  return detail
+    ? `Google did not complete the connection (${detail}). Nothing was connected.`
+    : "Google did not complete the connection. If you saw an “access blocked” message, your address may need adding as a test user in the Google setup.";
 }
 
 const promises = [
@@ -77,7 +86,9 @@ export function ConnectScreen({ signedInAs, reconnect, loadProblem, onConnected,
     }
     setConnecting(true);
     try {
-      const { authorizationUrl } = await start();
+      const { authorizationUrl, returnOrigin } = await start();
+      // The Google window can only report back to a page on the same address as this one.
+      if (returnOrigin !== window.location.origin) throw new Error("other-address");
       const completion = waitForOAuthCompletion(popup);
       popup.location.href = authorizationUrl;
       const code = await completion;
@@ -90,9 +101,11 @@ export function ConnectScreen({ signedInAs, reconnect, loadProblem, onConnected,
       setProblem(
         reason === "closed"
           ? "The Google window was closed before Gmail was connected."
-          : reason === "failed"
-            ? "Google did not grant access. If you saw an “access blocked” message, your address may need adding as a test user in the Google setup."
-            : "Gmail could not be connected. Please try again.",
+          : reason === "other-address"
+            ? "Gmail can't be connected from this window. Open InboxFlow in its own browser tab and press Connect Gmail there."
+            : reason.startsWith("failed:")
+              ? failureText(reason.slice("failed:".length))
+              : "Gmail could not be connected. Please try again.",
       );
     } finally {
       setConnecting(false);
