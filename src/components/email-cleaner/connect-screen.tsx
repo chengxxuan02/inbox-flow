@@ -1,0 +1,128 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  Link2,
+  ListFilter,
+  LoaderCircle,
+  Mail,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import type { EmailProvider } from "@/lib/email-data";
+import { cn } from "@/lib/utils";
+
+const providers: EmailProvider[] = ["Gmail", "Outlook", "Yahoo Mail"];
+
+interface ConnectScreenProps {
+  onConnect: (provider: EmailProvider) => void;
+}
+
+export function ConnectScreen({ onConnect }: ConnectScreenProps) {
+  const [provider, setProvider] = useState<EmailProvider>("Gmail");
+  const [connecting, setConnecting] = useState(false);
+
+  const connect = () => {
+    setConnecting(true);
+    window.setTimeout(() => onConnect(provider), 900);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-16 max-w-6xl items-center px-5 sm:px-8">
+          <div className="flex items-center gap-2.5 font-semibold tracking-tight">
+            <Mail className="h-5 w-5" aria-hidden="true" />
+            <span>EmailCleaner</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-6xl gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1fr_420px] lg:items-center lg:gap-20 lg:py-28">
+        <section>
+          <p className="mb-4 text-sm font-medium text-muted-foreground">A simpler way to clean up email</p>
+          <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            Clear the clutter. Keep what matters.
+          </h1>
+          <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
+            Connect your inbox to find important messages, protect useful promotions, and remove unwanted email with confidence.
+          </p>
+
+          <div className="mt-10 space-y-6">
+            {[
+              { icon: Link2, title: "Connect your email", text: "Start with a secure connection to your provider." },
+              { icon: ListFilter, title: "Review by category", text: "See priority messages, promotions, and spam separately." },
+              { icon: Trash2, title: "Clean up on your terms", text: "Keep useful offers and clear spam after a quick review." },
+            ].map((item) => (
+              <div key={item.title} className="flex gap-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-card">
+                  <item.icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-medium">{item.title}</h2>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-lg border bg-card p-6 shadow-sm sm:p-8" aria-labelledby="connect-title">
+          <h2 id="connect-title" className="text-xl font-semibold tracking-tight">Connect your inbox</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">Choose your email provider to get started.</p>
+
+          <div className="mt-6 space-y-2" role="group" aria-label="Email provider">
+            {providers.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={provider === item}
+                onClick={() => setProvider(item)}
+                disabled={connecting}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-md border px-4 py-3 text-left text-sm font-medium transition-colors",
+                  provider === item ? "border-primary bg-secondary" : "bg-card hover:bg-accent",
+                )}
+              >
+                <span className="flex items-center gap-3">
+                  <Mail className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  {item}
+                </span>
+                {provider === item && <Check className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+
+          <Button className="mt-5 w-full" size="lg" onClick={connect} disabled={connecting}>
+            {connecting ? (
+              <>
+                <LoaderCircle className="animate-spin" aria-hidden="true" />
+                Connecting {provider}…
+              </>
+            ) : (
+              <>
+                Continue with {provider}
+                <ArrowRight aria-hidden="true" />
+              </>
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            className="mt-2 w-full text-muted-foreground"
+            onClick={() => onConnect("Gmail")}
+            disabled={connecting}
+          >
+            Explore the sample inbox
+          </Button>
+
+          <div className="mt-6 flex gap-2.5 border-t pt-5 text-xs leading-5 text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>This is a frontend demo with sample emails. No real account is connected or accessed.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

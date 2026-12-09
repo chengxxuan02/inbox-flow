@@ -1,23 +1,36 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { ConnectScreen } from "@/components/email-cleaner/connect-screen";
+import { InboxDashboard } from "@/components/email-cleaner/inbox-dashboard";
+import type { EmailProvider } from "@/lib/email-data";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "EmailCleaner — Clear clutter, keep what matters" },
+      {
+        name: "description",
+        content: "Review priority emails, keep useful promotions, and clear spam with EmailCleaner.",
+      },
+      { property: "og:title", content: "EmailCleaner — Clear clutter, keep what matters" },
+      {
+        property: "og:description",
+        content: "Explore a simple inbox cleanup flow with priority review, protected promotions, and spam cleanup.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+  const [provider, setProvider] = useState<EmailProvider | null>(null);
+
+  return provider ? (
+    <InboxDashboard provider={provider} onDisconnect={() => setProvider(null)} />
+  ) : (
+    <ConnectScreen onConnect={setProvider} />
   );
 }
