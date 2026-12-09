@@ -50,10 +50,10 @@ use the editor.
 - Nivo charts (`src/components/inboxflow/nivo-charts.tsx`) load through `React.lazy` + `Suspense`. Why: browser-only and heavy.
 - `/` is public and session-aware: landing when signed out, `AccountHome` (Connect Gmail, then the real inbox) when signed in, and the sample workspace after "Try Interactive Demo"; sign-in lives at `/auth`. Why: every workspace link targets `/`, and a route change would lose the in-memory inbox.
 - Multi-step clean-ups use `cleanUp(trashIds, archiveIds)` in `workspace.tsx`. Why: one Undo restores everything.
-- Motion uses `motion/react` under `MotionConfig reducedMotion="user"`; shared pieces are in `src/components/inboxflow/motion-bits.tsx`.
+- Motion uses `motion/react` under `MotionConfig reducedMotion="user"`; shared pieces: `src/components/inboxflow/motion-bits.tsx`.
 - `AuthProvider` (`src/hooks/use-auth.tsx`, mounted in `__root.tsx`) holds the only `onAuthStateChange` listener; components read `useAuth()`. Why: a second listener thrashes the router and query cache.
 - Gmail goes through the Gmail App User Connector: declarations in `src/lib/gmail.functions.ts` (all behind `requireSupabaseAuth`), gateway calls in `src/lib/gmail.server.ts`, the encrypted per-user key in `app_user_connections` (service role only, no browser policies). Why: connection keys and provider responses must never reach the browser.
 - Gmail scopes are the single `GOOGLE_MAIL_SCOPES` list, sent at connect and as `requiredScopes` on every call. Why: a grant that predates a scope change must ask for a reconnect instead of failing at Google.
 - Gmail messages become `EmailMessage` only in `gmailToEmail` (`src/lib/gmail-mapping.ts`, run in the browser for the user's time zone); `Workspace` takes them through its `live` prop. Why: every view keeps working unchanged on real mail.
-- Gmail writes happen only in the `workspace.tsx` effect that diffs stored emails with `gmailChangesBetween` (`src/lib/gmail-sync.ts`); handlers never call Gmail and derived state (rules, ad sorting) is never written. Why: every action and Undo reach Gmail one way.
-- Provider sign-in buttons live in `src/components/inboxflow/sign-in-buttons.tsx`; Google's button uses Google's required hex colours there, the one exception to the token rule besides `brand.ts`.
+- Gmail writes happen only in the `workspace.tsx` effect using `gmailChangesBetween` (`src/lib/gmail-sync.ts`); derived state is never written. Why: every action and Undo reach Gmail one way.
+- Provider sign-in buttons live in `src/components/inboxflow/sign-in-buttons.tsx`; Google's required hex colours there are an allowed exception to the token rule.
