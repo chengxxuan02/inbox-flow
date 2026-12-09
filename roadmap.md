@@ -26,3 +26,7 @@
 - [x] Move emails to trash singly or in a batch from dashboard groups
 - [x] Trash page: restore, delete chosen emails forever, empty trash
 - [x] Multiple accounts (simulated sign-in), account switcher, combined view
+
+# Promotions batch delete
+
+- [x] Select and batch delete promotions, delete all, and delete per company

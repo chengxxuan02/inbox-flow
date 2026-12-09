@@ -253,6 +253,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
                 onOpenEmail={openEmailById}
                 onToggleKept={toggleKept}
                 onNotAdvertisement={markNotAdvertisement}
+                onTrash={trash}
               />
             )}
             {view === "spam" && (

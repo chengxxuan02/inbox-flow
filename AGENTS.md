@@ -36,3 +36,4 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+- Bulk promotion deletes (whole page or one company) go through `promotionsToClear`, which skips kept promotions; hand-ticked emails bypass it. Why: "kept" must protect an email from every bulk clean-up.

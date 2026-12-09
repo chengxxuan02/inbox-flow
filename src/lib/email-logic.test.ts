@@ -10,6 +10,7 @@ import {
   setTrashed,
   emailsInGroup,
   groupByCompany,
+  promotionsToClear,
   isUrgent,
   jobStatusOf,
   moveToCategory,
@@ -202,5 +203,29 @@ describe("multiple accounts", () => {
     const allIds = [...all, ...third].map((email) => email.id);
 
     expect(new Set(allIds).size).toBe(allIds.length);
+  });
+});
+
+describe("batch deleting promotions", () => {
+  it("skips kept promotions and leaves other categories alone", () => {
+    const toClear = promotionsToClear(sampleEmails);
+    expect(toClear.length).toBeGreaterThan(0);
+    expect(toClear.every((email) => email.category === "promotions" && !email.kept)).toBe(true);
+    const total = sampleEmails.filter((email) => email.category === "promotions").length;
+    const kept = sampleEmails.filter((email) => email.category === "promotions" && email.kept).length;
+    expect(kept).toBeGreaterThan(0);
+    expect(toClear).toHaveLength(total - kept);
+  });
+
+  it("deletes one company's promotions without touching another's", () => {
+    const groups = groupByCompany(sampleEmails.filter((email) => email.category === "promotions"));
+    const first = groups[0];
+    if (!first) throw new Error("expected a company group");
+    const ids = new Set(promotionsToClear(first.emails).map((email) => email.id));
+    const left = setTrashed(sampleEmails, ids, true).filter((email) => !email.trashed);
+    expect(left.filter((email) => email.sender === first.company && !email.kept)).toHaveLength(0);
+    expect(left.filter((email) => email.category === "promotions" && email.sender !== first.company)).toHaveLength(
+      sampleEmails.filter((email) => email.category === "promotions" && email.sender !== first.company).length,
+    );
   });
 });

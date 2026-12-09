@@ -14,6 +14,11 @@ export function setPromotionKept(
   );
 }
 
+/** Promotions a bulk clean-up may delete: every promotion the user has not kept. */
+export function promotionsToClear(emails: EmailMessage[]): EmailMessage[] {
+  return emails.filter((email) => email.category === "promotions" && !email.kept);
+}
+
 const advertisementPattern =
   /(\d+% off|\bsales?\b|\bdeals?\b|\bsave \d+%|\blimited time\b|\bearly access\b|\bfree gift\b|\bshop\b)/i;
 
