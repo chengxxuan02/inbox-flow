@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileText, LayoutDashboard, Mail, ShieldAlert, Trash2, Tag as TagIcon, type LucideIcon } from "lucide-react";
+import { FileText, LayoutDashboard, Mail, ShieldAlert, Sparkles, Trash2, Tag as TagIcon, type LucideIcon } from "lucide-react";
 
 import {
   Sidebar,
@@ -23,7 +23,7 @@ import { displaySender } from "@/components/email-cleaner/email-row";
 import { isUrgent } from "@/lib/email-logic";
 import { cn } from "@/lib/utils";
 
-export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam" | "trash";
+export type WorkspaceView = "dashboard" | "jobs" | "promotions" | "spam" | "trash" | "assistant";
 export type PageView = WorkspaceView | "urgent" | "work" | "needsReply" | "drafts";
 
 const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
@@ -32,6 +32,10 @@ const navItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
   { id: "promotions", label: "Promotions", icon: TagIcon },
   { id: "spam", label: "Spam", icon: ShieldAlert },
   { id: "trash", label: "Trash", icon: Trash2 },
+];
+
+const smartItems: { id: WorkspaceView; label: string; icon: LucideIcon }[] = [
+  { id: "assistant", label: "AI Assistant", icon: Sparkles },
 ];
 
 interface AppSidebarProps {
@@ -56,6 +60,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
     promotions: emails.filter((email) => email.category === "promotions").length,
     spam: emails.filter((email) => email.category === "spam").length,
     trash: trashCount,
+    assistant: null,
   };
 
   const visibleEmails = useMemo(() => {
@@ -93,6 +98,29 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
                     </Link>
                   </SidebarMenuButton>
                   {counts[item.id] !== null && <SidebarMenuBadge>{counts[item.id]}</SidebarMenuBadge>}
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Smart</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {smartItems.map((item) => (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton asChild isActive={view === item.id} tooltip={item.label}>
+                    <Link
+                      to="/"
+                      search={{ view: item.id }}
+                      onClick={() => setOpenMobile(false)}
+                      aria-current={view === item.id ? "page" : undefined}
+                    >
+                      <item.icon aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

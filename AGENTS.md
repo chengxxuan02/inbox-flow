@@ -37,3 +37,4 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 - Bulk promotion deletes (whole page or one company) go through `promotionsToClear`, which skips kept promotions; hand-ticked emails bypass it. Why: "kept" must protect an email from every bulk clean-up.
+- AI answers come from `askAssistant` in `src/lib/assistant.functions.ts` (Lovable AI Gateway, server-side); recommendations in `src/lib/assistant-logic.ts` are rule-based and never call a model. Why: the two are labelled apart in the UI, and returned ids are filtered through `knownEmailIds`.

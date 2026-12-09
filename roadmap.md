@@ -30,3 +30,7 @@
 # Promotions batch delete
 
 - [x] Select and batch delete promotions, delete all, and delete per company
+
+# Smart section
+
+- [x] AI Assistant under a "Smart" sidebar section: recommendations, questions in plain language, review before trashing

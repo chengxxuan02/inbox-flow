@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, RotateCcw, X } from "lucide-react";
 
 import { AccountSwitcher } from "@/components/email-cleaner/account-switcher";
 import { AppSidebar, type PageView } from "@/components/email-cleaner/app-sidebar";
+import { AssistantView } from "@/components/email-cleaner/assistant-view";
 import { DashboardView, GroupView } from "@/components/email-cleaner/dashboard-view";
 import { EmailDetail } from "@/components/email-cleaner/email-detail";
 import { JobsView } from "@/components/email-cleaner/jobs-view";
@@ -240,6 +241,7 @@ export function Workspace({ provider, view, onDisconnect }: WorkspaceProps) {
             {(view === "urgent" || view === "work" || view === "needsReply" || view === "drafts") && (
               <GroupView group={view} emails={emails} onOpenEmail={openEmailById} onTrash={trash} />
             )}
+            {view === "assistant" && <AssistantView emails={emails} onOpenEmail={openEmailById} onTrash={trash} />}
             {view === "jobs" && <JobsView emails={emails} onOpenEmail={openEmailById} />}
             {view === "promotions" && (
               <PromotionsView
