@@ -30,12 +30,14 @@ import {
   type EmailProvider,
 } from "@/lib/email-data";
 import { applyAutomations, defaultRules, type AutomationRule } from "@/lib/automation-logic";
+import { paidSubscriptionsOf } from "@/lib/paid-subscriptions";
 import type { IndexSearch } from "@/routes/index";
 import {
   ALL_ACCOUNTS,
   applyAdvertisementSorting,
   deleteFromTrash,
   emailsForAccount,
+  isJobAlert,
   looksLikeAdvertisement,
   moveToCategory,
   setPromotionKept,
@@ -72,6 +74,8 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
   const [rules, setRules] = useState<AutomationRule[]>(defaultRules);
   const [unsubscribed, setUnsubscribed] = useState<Set<string>>(new Set());
   const [aiConsent, setAiConsent] = useState(false);
+  const [autoDeleteAlerts, setAutoDeleteAlerts] = useState(false);
+  const [remindersOff, setRemindersOff] = useState<Set<string>>(new Set());
   const [notice, setNoticeText] = useState("");
   // The stored emails as they were before the last undoable action.
   const [undoSnapshot, setUndoSnapshot] = useState<EmailMessage[] | null>(null);
@@ -191,6 +195,25 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
     setNotice(`${count(ids.length)} marked as ${unread ? "unread" : "read"}.`);
   };
 
+  // Turning this on clears the alerts already here; alerts in accounts added later go to trash as they load.
+  const changeAutoDeleteAlerts = (enabled: boolean) => {
+    setAutoDeleteAlerts(enabled);
+    if (!enabled) return setNotice("Job alerts will stay in your inbox from now on.");
+    const ids = new Set(storedEmails.filter((email) => !email.trashed && isJobAlert(email)).map((email) => email.id));
+    setStoredEmails((current) => setTrashed(current, ids, true));
+    setNotice(`Job alerts are now deleted automatically. ${count(ids.size, "alert")} moved to trash.`, storedEmails);
+  };
+
+  const setReminder = (service: string, on: boolean) => {
+    setRemindersOff((current) => {
+      const next = new Set(current);
+      if (on) next.delete(service);
+      else next.add(service);
+      return next;
+    });
+    setNotice(on ? `You will be reminded before ${service} payments.` : `Payment reminders for ${service} are off.`);
+  };
+
   const undo = () => {
     if (!undoSnapshot) return;
     setStoredEmails(undoSnapshot);
@@ -243,7 +266,8 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
     }
     const id = `account-${Date.now()}`;
     setAccounts((current) => [...current, { id, provider: accountProvider, address }]);
-    setStoredEmails((current) => [...current, ...sampleEmailsForAccount(id)]);
+    const loaded = sampleEmailsForAccount(id).map((email) => (autoDeleteAlerts && isJobAlert(email) ? { ...email, trashed: true } : email));
+    setStoredEmails((current) => [...current, ...loaded]);
     setActiveAccountId(id);
     setNotice(`Signed in to ${address}. Choose “All accounts” to see every inbox together.`);
     return null;
@@ -261,6 +285,8 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
     setRules(defaultRules);
     setUnsubscribed(new Set());
     setAiConsent(false);
+    setAutoDeleteAlerts(false);
+    setRemindersOff(new Set());
     setOpenEmailId(null);
     setNotice("The sample inbox has been restored.");
   };
@@ -276,6 +302,8 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
           accountNames={combined ? accountNames : null}
           openEmailId={openEmailId}
           onOpenEmail={openEmailById}
+          onTrash={trash}
+          paymentsDue={paidSubscriptionsOf(emails).filter((item) => item.dueSoon && !remindersOff.has(item.service)).length}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -355,7 +383,16 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
             )}
             {view === "cleanup" && <CleanupView emails={emails} onOpenEmail={openEmailById} onTrash={trash} onArchive={archive} />}
             {view === "subscriptions" && (
-              <SubscriptionsView emails={emails} unsubscribed={unsubscribed} onSetSubscribed={setSubscribed} onTrash={trash} onArchive={archive} />
+              <SubscriptionsView
+                emails={emails}
+                unsubscribed={unsubscribed}
+                onSetSubscribed={setSubscribed}
+                onTrash={trash}
+                onArchive={archive}
+                onOpenEmail={openEmailById}
+                remindersOff={remindersOff}
+                onSetReminder={setReminder}
+              />
             )}
             {view === "insights" && (
               <InsightsView
@@ -387,7 +424,15 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
                 onDeleteData={resetSample}
               />
             )}
-            {view === "jobs" && <JobsView emails={emails} onOpenEmail={openEmailById} />}
+            {view === "jobs" && (
+              <JobsView
+                emails={emails}
+                onOpenEmail={openEmailById}
+                onTrash={trash}
+                autoDeleteAlerts={autoDeleteAlerts}
+                onAutoDeleteAlertsChange={changeAutoDeleteAlerts}
+              />
+            )}
             {view === "promotions" && (
               <PromotionsView
                 emails={emails}
@@ -404,7 +449,7 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
               />
             )}
             {view === "spam" && (
-              <SpamView emails={emails} onOpenEmail={openEmailById} onNotSpam={(email) => move(email, "other")} onClearSpam={confirmClearSpam} />
+              <SpamView emails={emails} onOpenEmail={openEmailById} onNotSpam={(email) => move(email, "other")} onClearSpam={confirmClearSpam} onTrash={trash} />
             )}
             {view === "trash" && (
               <TrashView emails={trashedEmails} onOpenEmail={openEmailById} onRestore={restore} onDeleteForever={deleteForever} />

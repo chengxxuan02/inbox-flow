@@ -77,9 +77,12 @@ interface AppSidebarProps {
   accountNames: Map<string, string> | null;
   openEmailId: string | null;
   onOpenEmail: (id: string) => void;
+  onTrash: (ids: string[]) => void;
+  /** Paid subscription payments due soon, shown beside Subscriptions. */
+  paymentsDue: number;
 }
 
-export function AppSidebar({ view, emails, trashCount, accountLabel, accountNames, openEmailId, onOpenEmail }: AppSidebarProps) {
+export function AppSidebar({ view, emails, trashCount, accountLabel, accountNames, openEmailId, onOpenEmail, onTrash, paymentsDue }: AppSidebarProps) {
   const { setOpenMobile } = useSidebar();
   const [query, setQuery] = useState("");
 
@@ -92,7 +95,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
     assistant: null,
     inbox: emails.length,
     cleanup: null,
-    subscriptions: null,
+    subscriptions: paymentsDue > 0 ? paymentsDue : null,
     insights: null,
     automations: null,
     settings: null,
@@ -186,7 +189,7 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
             ) : (
               <ul aria-label="All emails">
                 {visibleEmails.map((email) => (
-                  <li key={email.id}>
+                  <li key={email.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
                     <button
                       type="button"
                       onClick={() => {
@@ -215,6 +218,14 @@ export function AppSidebar({ view, emails, trashCount, accountLabel, accountName
                       {accountNames && (
                         <span className="mt-0.5 block truncate text-xs text-muted-foreground">{accountNames.get(email.accountId)}</span>
                       )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onTrash([email.id])}
+                      aria-label={`Move email from ${email.sender} to trash: ${email.subject}`}
+                      className="mt-1.5 rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </li>
                 ))}

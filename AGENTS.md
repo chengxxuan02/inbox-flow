@@ -44,3 +44,4 @@ use the editor.
 - Undo is a snapshot of the stored emails passed as the second argument of `setNotice` in `workspace.tsx`. Why: one undo path for trash, archive and clean-ups.
 - Clean-up, subscription, insight and smart-category rules live in `src/lib/{cleanup,insights,smart-inbox*}.ts` as pure functions with tests in `src/lib/inboxflow-logic.test.ts`; views only render them.
 - The assistant server call is made only after `aiConsent` is true in `workspace.tsx`. Why: the user must opt in before email details reach an AI model.
+- Paid subscriptions are derived from finance emails by `paidSubscriptionsOf` (`src/lib/paid-subscriptions.ts`) and job alerts by `isJobAlert` (`src/lib/email-logic.ts`); neither is stored on the email.

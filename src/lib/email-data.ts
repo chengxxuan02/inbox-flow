@@ -90,8 +90,11 @@ export function dateFromLabel(label: string): string {
     const hour = (Number(time[1]) % 12) + (time[3] === "PM" ? 12 : 0);
     return `2026-12-09T${String(hour).padStart(2, "0")}:${time[2]}:00`;
   }
-  const day = /^Dec (\d{1,2})$/.exec(text);
-  if (day) return `2026-12-${String(day[1]).padStart(2, "0")}T09:00:00`;
+  const day = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})$/.exec(text);
+  if (day) {
+    const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(day[1] ?? "") + 1;
+    return `2026-${String(month).padStart(2, "0")}-${String(day[2]).padStart(2, "0")}T09:00:00`;
+  }
   return "2026-12-08T09:00:00";
 }
 
@@ -455,6 +458,53 @@ export const sampleEmails: EmailMessage[] = [
     snippet: "Hello, my lease ends in February and I’d like to ask about renewal terms before",
     receivedAt: "Edited Dec 6",
     category: "drafts",
+  }),
+  email({
+    id: "paid-netflix-reminder",
+    sender: "Netflix",
+    senderEmail: "info@account.netflix.com",
+    subject: "Your next payment is coming up",
+    snippet: "Your Standard plan renews on Dec 14. We’ll charge $15.49 to your card ending 4242.",
+    receivedAt: "Dec 7",
+    category: "finance",
+    unread: true,
+  }),
+  email({
+    id: "paid-netflix-receipt",
+    sender: "Netflix",
+    senderEmail: "info@account.netflix.com",
+    subject: "Your Netflix receipt",
+    snippet: "We charged $15.49 for your Standard plan membership. Thanks for staying with us.",
+    receivedAt: "Nov 14",
+    category: "finance",
+  }),
+  email({
+    id: "paid-spotify-receipt",
+    sender: "Spotify",
+    senderEmail: "no-reply@spotify.com",
+    subject: "Your Spotify Premium receipt",
+    snippet: "Thanks for your payment of $11.99. Your Premium subscription renews on Dec 20.",
+    receivedAt: "Nov 20",
+    category: "finance",
+  }),
+  email({
+    id: "paid-icloud-reminder",
+    sender: "Apple",
+    senderEmail: "no_reply@email.apple.com",
+    subject: "Your iCloud+ subscription renews soon",
+    snippet: "Your iCloud+ 50 GB plan renews on Dec 12 for $0.99. No action is needed.",
+    receivedAt: "Dec 5",
+    category: "finance",
+  }),
+  email({
+    id: "paid-adobe-reminder",
+    sender: "Adobe Creative Cloud",
+    senderEmail: "billing@adobe.com",
+    subject: "Payment reminder: Creative Cloud",
+    snippet: "Your Creative Cloud subscription payment of $59.99 is due on Dec 28.",
+    receivedAt: "Dec 6",
+    category: "finance",
+    unread: true,
   }),
 ];
 

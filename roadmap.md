@@ -46,3 +46,9 @@
 - [x] AI Assistant asks permission before email details are sent to AI
 - [ ] Real sign-in and real Gmail connection — not started; the user chose to stay in demo mode
 - [ ] Ivory and sage design with dark mode — not started; the user chose to keep the current look
+
+# Paid subscriptions, job alerts, delete everywhere
+
+- [x] Paid subscriptions (e.g. Netflix) with payment reminders on the Subscriptions page
+- [x] Job alerts about new openings detected, grouped by sender, batch delete and automatic delete
+- [x] Delete button on every email in the All emails list, and on Job applications and Spam rows

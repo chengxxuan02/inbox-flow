@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { applyAutomations, defaultRules, type AutomationRule } from "./automation-logic";
 import { cleanupSuggestions, emailsFromSenders, isProtected, LARGE_ATTACHMENT_KB, potentialSavingsKb } from "./cleanup-logic";
 import { PRIMARY_ACCOUNT_ID, sampleEmailsForAccount, type EmailMessage } from "./email-data";
+import { isJobAlert } from "./email-logic";
 import { inboxHealth, inboxStats, subscriptionsOf, weeklyVolume } from "./insights-logic";
+import { paidSubscriptionsOf } from "./paid-subscriptions";
 import { baseSmartCategory, daysOld, filterEmails, formatSize, inSmartCategory, totalSizeKb } from "./smart-inbox";
 
 const inbox = sampleEmailsForAccount(PRIMARY_ACCOUNT_ID);
@@ -184,5 +186,48 @@ describe("automations", () => {
     const rule: AutomationRule = { id: "x", name: "x", enabled: true, category: "promotions", olderThanDays: 0, unreadOnly: false, action: "archive", label: "" };
     const applied = applyAutomations([make({ id: "k", category: "promotions", kept: true })], [rule]);
     expect(applied[0]?.archived).toBe(false);
+  });
+});
+
+describe("paid subscriptions", () => {
+  const paid = paidSubscriptionsOf(inbox);
+  const netflix = paid.find((item) => item.service === "Netflix");
+
+  it("finds Netflix with its price and next payment", () => {
+    expect(netflix?.amount).toBe(15.49);
+    expect(netflix?.nextPayment).toBe("2026-12-14");
+    expect(netflix?.daysUntil).toBe(5);
+    expect(netflix?.emails).toHaveLength(2);
+  });
+
+  it("reminds only about payments due within a week", () => {
+    expect(netflix?.dueSoon).toBe(true);
+    expect(paid.find((item) => item.service === "Spotify")?.dueSoon).toBe(false);
+    expect(paid.find((item) => item.service === "Adobe Creative Cloud")?.daysUntil).toBe(19);
+  });
+
+  it("does not treat ordinary receipts or free newsletters as paid subscriptions", () => {
+    expect(paid.some((item) => ["Amazon", "PayPal", "Morning Brew"].includes(item.service))).toBe(false);
+  });
+
+  it("puts a renewal in January into the next year", () => {
+    const email = make({ id: "x", sender: "Hulu", category: "finance", subject: "Renewal", snippet: "Your plan renews on Jan 3 for $7.99.", date: "2026-12-05T09:00:00" });
+    expect(paidSubscriptionsOf([email])[0]?.nextPayment).toBe("2027-01-03");
+  });
+});
+
+describe("job alerts", () => {
+  it("detects reminders about new openings but not application news", () => {
+    const alert = make({ id: "a", category: "jobs", subject: "5 new product design jobs for you", snippet: "New roles matching your search." });
+    const rejection = make({ id: "r", category: "jobs", subject: "Your application", snippet: "We regret to inform you. We’ll keep your details for future new openings." });
+    const invitation = make({ id: "i", category: "jobs", subject: "Interview invitation", snippet: "We’d like to invite you." });
+    const confirmation = make({ id: "c", category: "jobs", subject: "Your application was sent to Atlas Labs", snippet: "We’ll let you know when it’s viewed." });
+    expect([alert, rejection, invitation, confirmation].filter(isJobAlert).map((email) => email.id)).toEqual(["a"]);
+  });
+
+  it("finds the alerts in the sample inbox, all from job boards", () => {
+    const alerts = inbox.filter(isJobAlert);
+    expect(alerts.length).toBeGreaterThan(3);
+    expect(new Set(alerts.map((email) => email.sender))).toEqual(new Set(["LinkedIn", "Indeed"]));
   });
 });

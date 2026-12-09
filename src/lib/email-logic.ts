@@ -92,6 +92,13 @@ export function jobStatusOf(email: EmailMessage): JobStatus {
   return "update";
 }
 
+const jobAlertPattern = /\bnew (\w+ ){0,3}jobs\b|\bjobs you may\b|\bnew roles\b|\bjob alerts?\b|\bnew openings\b|\broles posted\b/i;
+
+/** A reminder about new openings, not news about an application; invitations and rejections never count. */
+export function isJobAlert(email: EmailMessage): boolean {
+  return email.category === "jobs" && jobStatusOf(email) === "update" && jobAlertPattern.test(`${email.subject} ${email.snippet}`);
+}
+
 export interface CompanyGroup {
   company: string;
   emails: EmailMessage[];

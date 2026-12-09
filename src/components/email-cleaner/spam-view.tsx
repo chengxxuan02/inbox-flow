@@ -11,9 +11,10 @@ interface SpamViewProps {
   onOpenEmail: (id: string) => void;
   onNotSpam: (email: EmailMessage) => void;
   onClearSpam: () => void;
+  onTrash: (ids: string[]) => void;
 }
 
-export function SpamView({ emails, onOpenEmail, onNotSpam, onClearSpam }: SpamViewProps) {
+export function SpamView({ emails, onOpenEmail, onNotSpam, onClearSpam, onTrash }: SpamViewProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const spam = emails.filter((email) => email.category === "spam");
   const noun = spam.length === 1 ? "email" : "emails";
@@ -45,6 +46,7 @@ export function SpamView({ emails, onOpenEmail, onNotSpam, onClearSpam }: SpamVi
                 key={email.id}
                 email={email}
                 onOpen={onOpenEmail}
+                onTrash={(item) => onTrash([item.id])}
                 actions={
                   <Button variant="outline" size="sm" onClick={() => onNotSpam(email)} aria-label={`${email.sender} is not spam`}>
                     <ShieldCheck aria-hidden="true" />
