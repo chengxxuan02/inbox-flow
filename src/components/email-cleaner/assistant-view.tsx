@@ -7,6 +7,7 @@ import { EmailRow, statusBadges, Tag } from "@/components/email-cleaner/email-ro
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { inboxRecommendations, MAX_QUESTION_LENGTH, toAssistantEmails } from "@/lib/assistant-logic";
+import { appNow } from "@/lib/email-data";
 import { askAssistant, type AssistantReply } from "@/lib/assistant.functions";
 import type { EmailMessage } from "@/lib/email-data";
 
@@ -51,7 +52,7 @@ export function AssistantView({ emails, onOpenEmail, onTrash, aiConsent, onAllow
 
   const mutation = useMutation({
     mutationFn: (variables: { id: number; question: string }) =>
-      ask({ data: { question: variables.question, emails: toAssistantEmails(emails) } }),
+      ask({ data: { question: variables.question, emails: toAssistantEmails(emails), today: appNow().slice(0, 10) } }),
     onSuccess: (reply, variables) => settle(variables.id, reply),
     onError: (_error, variables) =>
       settle(variables.id, { ok: false, error: "The assistant could not be reached. Check your connection and try again." }),

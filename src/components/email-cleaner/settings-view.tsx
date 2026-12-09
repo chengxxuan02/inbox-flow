@@ -13,16 +13,20 @@ interface SettingsViewProps {
   onAiConsentChange: (allowed: boolean) => void;
   onRemoveAccount: (id: string) => void;
   onDeleteData: () => void;
+  /** A real, read-only Gmail mailbox is connected instead of the sample inbox. */
+  live: boolean;
 }
 
-export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveAccount, onDeleteData }: SettingsViewProps) {
+export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveAccount, onDeleteData, live }: SettingsViewProps) {
   const [confirming, setConfirming] = useState(false);
 
   return (
     <div>
       <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        InboxFlow is running in demo mode: the emails are samples, and nothing is connected to a real mailbox.
+        {live
+          ? "InboxFlow is connected to your Gmail with read-only access: it shows your real emails and cannot change anything in your mailbox."
+          : "InboxFlow is running in demo mode: the emails are samples, and nothing is connected to a real mailbox."}
       </p>
 
       <section className="mt-6 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Connected accounts">
@@ -32,7 +36,7 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
             <li key={account.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{account.address}</p>
-                <p className="text-xs text-muted-foreground">{account.provider} · sample inbox</p>
+                <p className="text-xs text-muted-foreground">{account.provider} · {live ? "read-only access" : "sample inbox"}</p>
               </div>
               <Button variant="outline" size="sm" onClick={() => onRemoveAccount(account.id)} aria-label={`Disconnect ${account.address}`}>
                 <LogOut aria-hidden="true" />
@@ -41,7 +45,9 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted-foreground">Disconnecting an account removes its emails from InboxFlow. Add accounts from the account button at the top.</p>
+        <p className="mt-2 text-xs text-muted-foreground">{live
+            ? "Disconnecting removes InboxFlow's access to this mailbox. Your emails stay untouched in Gmail, and you can connect again later."
+            : "Disconnecting an account removes its emails from InboxFlow. Add accounts from the account button at the top."}</p>
       </section>
 
       <section className="mt-4 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Privacy">
@@ -61,8 +67,8 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
       <section className="mt-4 rounded-2xl border bg-card shadow-soft p-4 sm:p-5" aria-label="Your data">
         <h2 className="text-sm font-medium">Your data</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Delete everything InboxFlow holds: your changes, trash, archive, automation rules, unsubscribe choices and assistant permission. In
-          demo mode this returns you to a fresh sample inbox.
+          Delete everything InboxFlow holds: your changes, trash, archive, automation rules, unsubscribe choices and assistant permission.{" "}
+          {live ? "Your emails in Gmail are not affected." : "In demo mode this returns you to a fresh sample inbox."}
         </p>
         <Button variant="destructive" size="sm" className="mt-3" onClick={() => setConfirming(true)}>
           <Trash2 aria-hidden="true" />
@@ -74,7 +80,9 @@ export function SettingsView({ accounts, aiConsent, onAiConsentChange, onRemoveA
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete stored data?</DialogTitle>
-            <DialogDescription>Everything you changed in this demo will be erased and the sample inbox will start again. This cannot be undone.</DialogDescription>
+            <DialogDescription>{live
+                ? "Everything you changed in InboxFlow will be erased and your emails will be shown as they are in Gmail. Nothing in Gmail is deleted. This cannot be undone."
+                : "Everything you changed in this demo will be erased and the sample inbox will start again. This cannot be undone."}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirming(false)}>Cancel</Button>

@@ -64,7 +64,7 @@ export function SpamView({ emails, onOpenEmail, onNotSpam, onClearSpam, onTrash 
           <DialogHeader>
             <DialogTitle>Clear {spam.length} spam {noun}?</DialogTitle>
             <DialogDescription>
-              These sample emails will be removed from the inbox. Work, job application, and promotion emails, including those you’ve kept, won’t be affected.
+              These emails will be removed from InboxFlow. Work, job application, and promotion emails, including those you’ve kept, won’t be affected.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

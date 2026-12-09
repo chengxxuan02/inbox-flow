@@ -14,6 +14,15 @@ export type EmailCategory =
 
 /** The demo's fixed "now": sample dates are relative to it so every visit shows the same inbox. */
 export const DEMO_NOW = "2026-12-09T12:00:00";
+
+let currentNow = DEMO_NOW;
+/** "Now" for every date calculation: the fixed demo moment for sample emails, the real time for a connected mailbox. */
+export const appNow = () => currentNow;
+/** Set by the page that decides between the sample inbox and a real one; nothing else should call it. */
+export function setAppNow(now: string) {
+  currentNow = now;
+}
+
 export type EmailProvider = "Gmail" | "Outlook" | "Yahoo Mail";
 
 export const PRIMARY_ACCOUNT_ID = "primary";

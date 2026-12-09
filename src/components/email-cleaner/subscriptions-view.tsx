@@ -173,7 +173,7 @@ export function SubscriptionsView({
       </section>
 
       <h2 className="mt-10 text-xl font-semibold tracking-tight">Newsletters and promotions</h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">Every sender that writes to you regularly. Unsubscribing is simulated in this demo.</p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">Every sender that writes to you regularly. Unsubscribing here is simulated; it does not contact the sender.</p>
 
       <dl className="mt-4 grid grid-cols-3 gap-4">
         {tiles.map((tile, index) => (

@@ -1,7 +1,7 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, motion } from "motion/react";
-import { ArrowLeft, CheckCircle2, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LoaderCircle, LogOut, RefreshCw, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
 
 import { AccountSwitcher } from "@/components/email-cleaner/account-switcher";
 import { AppSidebar, type PageView } from "@/components/email-cleaner/app-sidebar";
@@ -55,22 +55,42 @@ const accountByProvider: Record<EmailProvider, string> = {
 
 const count = (n: number, noun = "email") => `${n} ${n === 1 ? noun : `${noun}s`}`;
 
+/** A connected, read-only Gmail mailbox. Without it the workspace runs on sample emails. */
+export interface LiveInbox {
+  address: string;
+  /** Every email loaded so far, newest first; more are appended as the user loads them. */
+  emails: EmailMessage[];
+  /** How many messages Gmail says the whole mailbox holds. */
+  mailboxTotal: number;
+  /** Emails Gmail would not return this time. */
+  skipped: number;
+  /** A one-off confirmation shown right after connecting. */
+  welcome: string;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  onReload: () => void;
+  onDisconnectGmail: () => Promise<boolean>;
+}
+
 interface WorkspaceProps {
   provider: EmailProvider;
   view: PageView;
   /** The route's search params: Smart Inbox filters and a question for the assistant. */
   search: IndexSearch;
+  /** Leaves the workspace: back to the landing page in the demo, signing out with a real mailbox. */
   onDisconnect: () => void;
+  live?: LiveInbox;
 }
 
-export function Workspace({ provider, view, search, onDisconnect }: WorkspaceProps) {
+export function Workspace({ provider, view, search, onDisconnect, live }: WorkspaceProps) {
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState<EmailAccount[]>([
-    { id: PRIMARY_ACCOUNT_ID, provider, address: accountByProvider[provider] },
+    { id: PRIMARY_ACCOUNT_ID, provider, address: live?.address ?? accountByProvider[provider] },
   ]);
   const [activeAccountId, setActiveAccountId] = useState<string>(PRIMARY_ACCOUNT_ID);
   // Stored emails cover every account and the trash, and never carry automatic advertisement sorting.
-  const [storedEmails, setStoredEmails] = useState<EmailMessage[]>(() => sampleEmailsForAccount(PRIMARY_ACCOUNT_ID));
+  const [storedEmails, setStoredEmails] = useState<EmailMessage[]>(() => live?.emails ?? sampleEmailsForAccount(PRIMARY_ACCOUNT_ID));
   const [autoSortAds, setAutoSortAds] = useState(false);
   const [groupedByCompany, setGroupedByCompany] = useState(false);
   const [openEmailId, setOpenEmailId] = useState<string | null>(null);
@@ -82,13 +102,23 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
   const [assistantOpen, setAssistantOpen] = useState(false);
   // The panel is created the first time it is opened and then kept, so its answers survive closing it.
   const [assistantUsed, setAssistantUsed] = useState(false);
-  const [notice, setNoticeText] = useState("");
+  const [notice, setNoticeText] = useState(live?.welcome ?? "");
   // The stored emails as they were before the last undoable action.
   const [undoSnapshot, setUndoSnapshot] = useState<EmailMessage[] | null>(null);
   const setNotice = (message: string, snapshot: EmailMessage[] | null = null) => {
     setNoticeText(message);
     setUndoSnapshot(snapshot);
   };
+
+  // Emails loaded later with "Load more" join the ones already here, keeping every change made so far.
+  const liveEmails = live?.emails;
+  const mergedCount = useRef(liveEmails?.length ?? 0);
+  useEffect(() => {
+    if (!liveEmails || liveEmails.length <= mergedCount.current) return;
+    const added = liveEmails.slice(mergedCount.current);
+    mergedCount.current = liveEmails.length;
+    setStoredEmails((current) => [...current, ...added]);
+  }, [liveEmails]);
 
   const inAccount = useMemo(() => emailsForAccount(storedEmails, activeAccountId), [storedEmails, activeAccountId]);
   const active = useMemo(() => inAccount.filter((email) => !email.trashed), [inAccount]);
@@ -254,6 +284,12 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
   };
 
   const removeAccount = (id: string) => {
+    if (live) {
+      void live.onDisconnectGmail().then((ok) => {
+        if (!ok) setNotice("Gmail could not be disconnected just now. Please try again.");
+      });
+      return;
+    }
     if (accounts.length <= 1) return onDisconnect();
     const removed = accounts.find((account) => account.id === id);
     setAccounts((current) => current.filter((account) => account.id !== id));
@@ -302,7 +338,7 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
   };
 
   const resetSample = () => {
-    setStoredEmails(accounts.flatMap((account) => sampleEmailsForAccount(account.id)));
+    setStoredEmails(live ? live.emails : accounts.flatMap((account) => sampleEmailsForAccount(account.id)));
     setAutoSortAds(false);
     setGroupedByCompany(false);
     setRules(defaultRules);
@@ -311,7 +347,7 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
     setAutoDeleteAlerts(false);
     setRemindersOff(new Set());
     setOpenEmailId(null);
-    setNotice("The demo has been reset. Every sample email is back.");
+    setNotice(live ? "Your changes in InboxFlow were cleared. Your emails are shown as they are in Gmail." : "The demo has been reset. Every sample email is back.");
   };
 
   return (
@@ -334,8 +370,17 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
           <header className="glass sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
               <SidebarTrigger className="shrink-0" aria-label="Toggle email sidebar" />
-              <AccountSwitcher accounts={accounts} activeAccountId={activeAccountId} onChange={changeAccount} onAdd={addAccount} />
-              <span className="hidden shrink-0 rounded-full bg-peach px-2.5 py-1 text-xs font-medium md:inline" title="Sample emails only. Nothing real is connected.">Demo mode</span>
+              {live ? (
+                <>
+                  <span className="truncate text-sm font-medium">{live.address}</span>
+                  <span className="hidden shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success md:inline" title="Your real emails. Nothing you do here changes Gmail.">Gmail · read-only</span>
+                </>
+              ) : (
+                <>
+                  <AccountSwitcher accounts={accounts} activeAccountId={activeAccountId} onChange={changeAccount} onAdd={addAccount} />
+                  <span className="hidden shrink-0 rounded-full bg-peach px-2.5 py-1 text-xs font-medium md:inline" title="Sample emails only. Nothing real is connected.">Demo mode</span>
+                </>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               {view !== "assistant" && (
@@ -355,14 +400,29 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
                 </Button>
               )}
               <ThemeToggle />
-              <Button variant="ghost" size="sm" onClick={resetSample} aria-label="Reset demo">
-                <RotateCcw aria-hidden="true" />
-                <span className="hidden lg:inline">Reset demo</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={onDisconnect} aria-label="Disconnect">
-                <ArrowLeft aria-hidden="true" />
-                <span className="hidden lg:inline">Disconnect</span>
-              </Button>
+              {live ? (
+                <>
+                  <Button variant="ghost" size="sm" onClick={live.onReload} aria-label="Reload from Gmail">
+                    <RefreshCw aria-hidden="true" />
+                    <span className="hidden lg:inline">Reload</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={onDisconnect} aria-label="Sign out">
+                    <LogOut aria-hidden="true" />
+                    <span className="hidden lg:inline">Sign out</span>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" onClick={resetSample} aria-label="Reset demo">
+                    <RotateCcw aria-hidden="true" />
+                    <span className="hidden lg:inline">Reset demo</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={onDisconnect} aria-label="Disconnect">
+                    <ArrowLeft aria-hidden="true" />
+                    <span className="hidden lg:inline">Disconnect</span>
+                  </Button>
+                </>
+              )}
             </div>
           </header>
 
@@ -475,6 +535,7 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
                 }}
                 onRemoveAccount={removeAccount}
                 onDeleteData={resetSample}
+                live={Boolean(live)}
               />
             )}
             {view === "jobs" && (
@@ -510,7 +571,27 @@ export function Workspace({ provider, view, search, onDisconnect }: WorkspacePro
 
             </motion.div>
 
-            <p className="mt-8 text-xs text-muted-foreground">Demo mode · Sample emails only. Every action is simulated until a real email account is connected.</p>
+            {live ? (
+              <div className="mt-8 rounded-2xl border bg-card px-4 py-3.5 text-sm shadow-soft" aria-label="About this inbox">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+                  <p className="min-w-0 leading-6">
+                    Showing your {live.emails.length.toLocaleString()} most recent emails{live.mailboxTotal > live.emails.length ? ` of about ${live.mailboxTotal.toLocaleString()} in Gmail` : ""}. Every number and chart covers only these.
+                  </p>
+                  {live.hasMore && (
+                    <Button variant="outline" size="sm" onClick={live.onLoadMore} disabled={live.loadingMore}>
+                      {live.loadingMore && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                      {live.loadingMore ? "Loading…" : "Load 100 more"}
+                    </Button>
+                  )}
+                </div>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  Read-only: archiving, trashing and unsubscribing here are practice only and change nothing in Gmail. Categories are a best guess from Gmail's labels and subject lines.
+                  {live.skipped > 0 ? ` ${live.skipped} ${live.skipped === 1 ? "email" : "emails"} could not be loaded.` : ""}
+                </p>
+              </div>
+            ) : (
+              <p className="mt-8 text-xs text-muted-foreground">Demo mode · Sample emails only. Every action is simulated until a real email account is connected.</p>
+            )}
           </main>
         </div>
 

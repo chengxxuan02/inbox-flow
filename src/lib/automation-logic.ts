@@ -1,4 +1,4 @@
-import { DEMO_NOW, type EmailMessage } from "./email-data";
+import { appNow, type EmailMessage } from "./email-data";
 import { daysOld, inSmartCategory, smartCategoryLabels, type SmartCategory } from "./smart-inbox";
 
 export type AutomationAction = "archive" | "label" | "flag";
@@ -38,7 +38,7 @@ export function describeRule(rule: AutomationRule): string {
   return `For ${what}${age}: ${then}.`;
 }
 
-export function ruleMatches(rule: AutomationRule, email: EmailMessage, now: string = DEMO_NOW): boolean {
+export function ruleMatches(rule: AutomationRule, email: EmailMessage, now: string = appNow()): boolean {
   if (email.category === "drafts") return false;
   if (rule.unreadOnly && !email.unread) return false;
   if (rule.olderThanDays > 0 && daysOld(email, now) <= rule.olderThanDays) return false;
@@ -51,7 +51,7 @@ export function ruleMatches(rule: AutomationRule, email: EmailMessage, now: stri
  * Applies every enabled rule without changing the stored emails, so switching a rule off undoes it.
  * Labels and flags are applied first so that later rules can match on them.
  */
-export function applyAutomations(emails: EmailMessage[], rules: AutomationRule[], now: string = DEMO_NOW): EmailMessage[] {
+export function applyAutomations(emails: EmailMessage[], rules: AutomationRule[], now: string = appNow()): EmailMessage[] {
   const enabled = rules.filter((rule) => rule.enabled);
   if (enabled.length === 0) return emails;
   return emails.map((email) => {

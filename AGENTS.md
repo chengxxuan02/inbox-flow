@@ -38,7 +38,7 @@ use the editor.
 <!-- LOVABLE:END -->
 - Bulk promotion deletes (whole page or one company) go through `promotionsToClear`, which skips kept promotions; hand-ticked emails bypass it. Why: "kept" must protect an email from every bulk clean-up.
 - AI answers come from `askAssistant` in `src/lib/assistant.functions.ts` (Lovable AI Gateway, server-side); recommendations in `src/lib/assistant-logic.ts` are rule-based and never call a model. Why: the two are labelled apart in the UI, and returned ids are filtered through `knownEmailIds`.
-- Sample dates are relative to the fixed `DEMO_NOW` in `src/lib/email-data.ts`, and older history comes from the seeded `generateHistory`. Why: the demo must look the same on every load and in tests; never use the real clock or `Math.random()` for sample data.
+- Sample dates are relative to the fixed `DEMO_NOW` in `src/lib/email-data.ts`, and older history comes from the seeded `generateHistory`. Why: the demo must look the same on every load and in tests; never use the real clock or `Math.random()` for sample data. Date maths defaults to `appNow()`, which only `src/routes/index.tsx` switches to the real time for a connected mailbox.
 - Automation rules are derived like advertisement sorting (`applyAutomations` in `src/lib/automation-logic.ts`); `archivedBy`, `flagged` and `labels` are never stored. Only the user's own archiving sets the stored `archived` flag. Why: switching a rule off must undo it.
 - Smart Inbox filters and the dashboard's handed-over assistant question are optional search params on `/` (`IndexSearch`). Why: charts link to filtered lists without new routes.
 - Undo is a snapshot of the stored emails passed as the second argument of `setNotice` in `workspace.tsx`. Why: one undo path for trash, archive and clean-ups.
@@ -48,6 +48,11 @@ use the editor.
 
 - Colours, fonts and shadows are tokens in `src/styles.css`; charts read `--chart-1..8` via `categoryColorVar`/`useCssColors`. Why: light and dark stay in step (hex only in `src/lib/brand.ts`, for confetti).
 - Nivo charts (`src/components/inboxflow/nivo-charts.tsx`) load through `React.lazy` + `Suspense`. Why: browser-only and heavy.
-- `/` shows landing, then simulated sign-in, then the workspace. Why: a route change would lose the in-memory inbox.
+- `/` is public and session-aware: landing when signed out, `AccountHome` (Connect Gmail, then the real inbox) when signed in, and the sample workspace after "Try Interactive Demo"; sign-in lives at `/auth`. Why: every workspace link targets `/`, and a route change would lose the in-memory inbox.
 - Multi-step clean-ups use `cleanUp(trashIds, archiveIds)` in `workspace.tsx`. Why: one Undo restores everything.
 - Motion uses `motion/react` under `MotionConfig reducedMotion="user"`; shared pieces are in `src/components/inboxflow/motion-bits.tsx`.
+- `AuthProvider` (`src/hooks/use-auth.tsx`, mounted in `__root.tsx`) holds the only `onAuthStateChange` listener; components read `useAuth()`. Why: a second listener thrashes the router and query cache.
+- Gmail goes through the Gmail App User Connector: declarations in `src/lib/gmail.functions.ts` (all behind `requireSupabaseAuth`), gateway calls in `src/lib/gmail.server.ts`, the encrypted per-user key in `app_user_connections` (service role only, no browser policies). Why: connection keys and provider responses must never reach the browser.
+- Gmail scopes are the single `GOOGLE_MAIL_SCOPES` list, sent at connect and as `requiredScopes` on every call. Why: a grant that predates a scope change must ask for a reconnect instead of failing at Google.
+- Gmail messages become `EmailMessage` only in `gmailToEmail` (`src/lib/gmail-mapping.ts`, run in the browser for the user's time zone); `Workspace` takes them through its `live` prop and never writes back to Gmail. Why: every view keeps working unchanged on real mail.
+- Provider sign-in buttons live in `src/components/inboxflow/sign-in-buttons.tsx`; Google's button uses Google's required hex colours there, the one exception to the token rule besides `brand.ts`.

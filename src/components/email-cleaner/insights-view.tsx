@@ -49,7 +49,7 @@ export function InsightsView({ emails, trashedEmails, archivedCount, unsubscribe
       value: String(report.subscriptionEmails),
       note: `${change(report.subscriptionEmails, report.previousSubscriptionEmails)} vs the ${noun} before`,
     },
-    { label: "Emails cleaned", value: String(trashedEmails.length + archivedCount), note: "Trashed or archived since you opened the demo" },
+    { label: "Emails cleaned", value: String(trashedEmails.length + archivedCount), note: "Trashed or archived since you opened InboxFlow" },
     { label: "Storage recovered", value: formatSize(totalSizeKb(trashedEmails)), note: "Freed once the trash is emptied" },
   ];
 

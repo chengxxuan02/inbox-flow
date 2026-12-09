@@ -25,6 +25,8 @@ const inputSchema = z.object({
       }),
     )
     .max(MAX_ASSISTANT_EMAILS),
+  /** The app's "today": the demo date for sample emails, the real date for a connected mailbox. */
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 export type AssistantReply = { ok: true; answer: string; emailIds: string[] } | { ok: false; error: string };
@@ -48,7 +50,7 @@ export const askAssistant = createServerFn({ method: "POST" })
         input: [
           {
             role: "user",
-            content: `Today is ${DEMO_NOW.slice(0, 10)}.\nEmails:\n${JSON.stringify(data.emails)}\n\nQuestion: ${data.question}`,
+            content: `Today is ${data.today ?? DEMO_NOW.slice(0, 10)}.\nEmails:\n${JSON.stringify(data.emails)}\n\nQuestion: ${data.question}`,
           },
         ],
         text: {

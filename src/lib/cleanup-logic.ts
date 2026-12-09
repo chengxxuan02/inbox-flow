@@ -1,4 +1,4 @@
-import { DEMO_NOW, type EmailMessage } from "./email-data";
+import { appNow, type EmailMessage } from "./email-data";
 import { subscriptionsOf } from "./insights-logic";
 import { daysOld, totalSizeKb } from "./smart-inbox";
 
@@ -25,7 +25,7 @@ export function isProtected(email: EmailMessage): boolean {
   return email.kept || email.needsReply || email.category === "drafts";
 }
 
-export function cleanupSuggestions(emails: EmailMessage[], now: string = DEMO_NOW): CleanupSuggestion[] {
+export function cleanupSuggestions(emails: EmailMessage[], now: string = appNow()): CleanupSuggestion[] {
   const candidates = emails.filter((email) => !isProtected(email));
   const build = (
     id: string,
@@ -117,7 +117,7 @@ export function cleanupSuggestions(emails: EmailMessage[], now: string = DEMO_NO
 }
 
 /** Storage that every "move to trash" suggestion would free together, counting each email once. */
-export function potentialSavingsKb(emails: EmailMessage[], now: string = DEMO_NOW): number {
+export function potentialSavingsKb(emails: EmailMessage[], now: string = appNow()): number {
   const ids = new Set(
     cleanupSuggestions(emails, now)
       .filter((item) => item.action === "trash")

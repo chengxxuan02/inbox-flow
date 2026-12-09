@@ -281,7 +281,7 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
             <p className="flex flex-wrap items-center gap-2 text-xs font-medium">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Summary
-              <span className="rounded-full border border-current px-2 py-0.5 font-normal opacity-80">Simulated in demo mode, not written by AI</span>
+              <span className="rounded-full border border-current px-2 py-0.5 font-normal opacity-80">Simulated, not written by AI</span>
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-sm leading-6">
               {simulatedSummary(active).map((point) => (

@@ -1,4 +1,4 @@
-import { DEMO_NOW, type EmailMessage } from "./email-data";
+import { appNow, type EmailMessage } from "./email-data";
 import { dayKey } from "./smart-inbox";
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -41,7 +41,7 @@ export interface PaidSubscription {
 }
 
 /** Paid services found in the inbox, soonest payment first. */
-export function paidSubscriptionsOf(emails: EmailMessage[], now: string = DEMO_NOW): PaidSubscription[] {
+export function paidSubscriptionsOf(emails: EmailMessage[], now: string = appNow()): PaidSubscription[] {
   const byService = new Map<string, EmailMessage[]>();
   for (const email of emails) {
     if (isPaidSubscriptionEmail(email)) byService.set(email.sender, [...(byService.get(email.sender) ?? []), email]);

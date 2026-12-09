@@ -44,7 +44,7 @@
 - [x] Clean Up with preview, confirmation and undo
 - [x] Subscriptions, Insights with health score, Automations, Settings
 - [x] AI Assistant asks permission before email details are sent to AI
-- [ ] Real sign-in and real Gmail connection — requested; waits on private sign-in approval and a configured Google App User Connector client
+- [x] Real sign-in and real Gmail connection — see "Private sign-in and Gmail" below
 - [x] Ivory and sage design with dark mode — see "InboxFlow redesign" below
 
 # Paid subscriptions, job alerts, delete everywhere
@@ -64,4 +64,11 @@
 - [x] Subscriptions: sender cards, filters, grid and table views
 - [x] AI Assistant as a right-hand panel
 - [x] Health score gauge with five factors
-- [ ] Real sign-in and real Gmail connection — requested; waits on private sign-in approval and a configured Google App User Connector client
+- [x] Real sign-in and real Gmail connection — see "Private sign-in and Gmail" below
+
+# Private sign-in and Gmail (read-only)
+
+- [x] Sign-in page with Google and Lovable; no profile stored
+- [x] Connect Gmail button with read-only access, private to each account; reconnect and disconnect
+- [x] Real emails shown in every page, 100 at a time with "Load 100 more"
+- [ ] First real connection — waits on the user signing in and approving Google's screen (could not be done from here)

@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import { ConnectScreen } from "@/components/email-cleaner/connect-screen";
+import { AccountHome } from "@/components/inboxflow/account-home";
 import { LandingPage } from "@/components/inboxflow/landing-page";
 import { Workspace } from "@/components/email-cleaner/workspace";
 import type { PageView } from "@/components/email-cleaner/app-sidebar";
-import type { EmailProvider } from "@/lib/email-data";
+import { useAuth } from "@/hooks/use-auth";
+import { DEMO_NOW, setAppNow, type EmailProvider } from "@/lib/email-data";
+import { toLocalIso } from "@/lib/gmail-mapping";
 
 const pageViews: PageView[] = [
   "urgent",
@@ -68,27 +70,22 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  // Set by "Try Interactive Demo": the sample inbox, shown whether or not anyone is signed in.
   const [provider, setProvider] = useState<EmailProvider | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
+  const [liveNow] = useState(() => toLocalIso(new Date()));
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const search = Route.useSearch();
   const view = pageViews.find((item) => item === search.view) ?? "dashboard";
 
+  // Sample emails are dated around a fixed moment; a real mailbox uses the real time.
+  setAppNow(!provider && user ? liveNow : DEMO_NOW);
+
   if (provider) {
-    return (
-      <Workspace
-        provider={provider}
-        view={view}
-        search={search}
-        onDisconnect={() => {
-          setProvider(null);
-          setSigningIn(false);
-        }}
-      />
-    );
+    return <Workspace provider={provider} view={view} search={search} onDisconnect={() => setProvider(null)} />;
   }
-  return signingIn ? (
-    <ConnectScreen onConnect={setProvider} onBack={() => setSigningIn(false)} />
-  ) : (
-    <LandingPage onGetStarted={() => setSigningIn(true)} onDemo={() => setProvider("Gmail")} />
-  );
+  if (user) {
+    return <AccountHome user={user} view={view} search={search} now={liveNow} onDemo={() => setProvider("Gmail")} />;
+  }
+  return <LandingPage onGetStarted={() => void navigate({ to: "/auth" })} onDemo={() => setProvider("Gmail")} />;
 }

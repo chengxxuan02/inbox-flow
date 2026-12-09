@@ -1,4 +1,4 @@
-import { DEMO_NOW, type EmailMessage } from "./email-data";
+import { appNow, type EmailMessage } from "./email-data";
 import { isUrgent } from "./email-logic";
 
 export type SmartCategory =
@@ -41,12 +41,12 @@ export const dayKey = (date: string) => date.slice(0, 10);
 const dayNumber = (date: string) => Date.parse(`${dayKey(date)}T00:00:00Z`) / DAY_MS;
 
 /** Whole days between an email's arrival and the demo's "now". */
-export function daysOld(email: Pick<EmailMessage, "date">, now: string = DEMO_NOW): number {
+export function daysOld(email: Pick<EmailMessage, "date">, now: string = appNow()): number {
   return Math.max(0, Math.round(dayNumber(now) - dayNumber(email.date)));
 }
 
 /** The day `days` before `now`, as YYYY-MM-DD. */
-export function dayBefore(days: number, now: string = DEMO_NOW): string {
+export function dayBefore(days: number, now: string = appNow()): string {
   return new Date((dayNumber(now) - days) * DAY_MS).toISOString().slice(0, 10);
 }
 
@@ -115,7 +115,7 @@ export function filterEmails(emails: EmailMessage[], filters: InboxFilters): Ema
 }
 
 /** A short rule-based summary for the preview pane. It is not written by an AI model and is labelled as simulated. */
-export function simulatedSummary(email: EmailMessage, now: string = DEMO_NOW): string[] {
+export function simulatedSummary(email: EmailMessage, now: string = appNow()): string[] {
   const base = baseSmartCategory(email);
   const points = [`${email.category === "drafts" ? "A draft to" : "From"} ${email.sender}: ${email.snippet}`];
   if (isUrgent(email)) points.push("Marked urgent and still waiting for your reply.");

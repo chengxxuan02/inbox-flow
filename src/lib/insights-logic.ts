@@ -1,4 +1,4 @@
-import { DEMO_NOW, type EmailMessage } from "./email-data";
+import { appNow, type EmailMessage } from "./email-data";
 import {
   baseSmartCategory,
   dayBefore,
@@ -29,7 +29,7 @@ export interface Subscription {
 }
 
 /** Every sender of promotions or newsletters, busiest first. */
-export function subscriptionsOf(emails: EmailMessage[], unsubscribed: Set<string>, now: string = DEMO_NOW): Subscription[] {
+export function subscriptionsOf(emails: EmailMessage[], unsubscribed: Set<string>, now: string = appNow()): Subscription[] {
   const bySender = new Map<string, EmailMessage[]>();
   for (const email of emails) {
     if (!isSubscriptionEmail(email)) continue;
@@ -77,7 +77,7 @@ export interface InboxStats {
   storageKb: number;
 }
 
-export function inboxStats(emails: EmailMessage[], unsubscribed: Set<string>, now: string = DEMO_NOW): InboxStats {
+export function inboxStats(emails: EmailMessage[], unsubscribed: Set<string>, now: string = appNow()): InboxStats {
   return {
     total: emails.length,
     unread: emails.filter((email) => email.unread).length,
@@ -118,7 +118,7 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const shortDay = (day: string) => `${months[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
 
 /** Emails per seven-day block, oldest first, ending today. */
-export function weeklyVolume(emails: EmailMessage[], weeks = 12, now: string = DEMO_NOW): WeekCount[] {
+export function weeklyVolume(emails: EmailMessage[], weeks = 12, now: string = appNow()): WeekCount[] {
   return Array.from({ length: weeks }, (_, index) => {
     const back = weeks - 1 - index;
     const from = dayBefore(back * 7 + 6, now);
@@ -139,7 +139,7 @@ export interface DayCount {
 }
 
 /** Emails per day, oldest first, ending today. */
-export function dailyActivity(emails: EmailMessage[], days = 84, now: string = DEMO_NOW): DayCount[] {
+export function dailyActivity(emails: EmailMessage[], days = 84, now: string = appNow()): DayCount[] {
   const counts = new Map<string, number>();
   for (const email of emails) counts.set(dayKey(email.date), (counts.get(dayKey(email.date)) ?? 0) + 1);
   return Array.from({ length: days }, (_, index) => {
@@ -184,7 +184,7 @@ export interface InboxHealth {
  * up to 15 when the last 30 days brought more email than the 30 before, and up to 20 for the share of
  * emails older than 180 days.
  */
-export function inboxHealth(emails: EmailMessage[], unsubscribed: Set<string>, now: string = DEMO_NOW): InboxHealth {
+export function inboxHealth(emails: EmailMessage[], unsubscribed: Set<string>, now: string = appNow()): InboxHealth {
   const total = emails.length;
   const unread = emails.filter((email) => email.unread).length;
   const clutter = emails.filter((email) => email.category === "promotions" || email.category === "spam").length;
@@ -261,7 +261,7 @@ export interface MonthCount {
 }
 
 /** Emails received per calendar month, oldest first, ending with the current month. */
-export function monthlyGrowth(emails: EmailMessage[], count = 12, now: string = DEMO_NOW): MonthCount[] {
+export function monthlyGrowth(emails: EmailMessage[], count = 12, now: string = appNow()): MonthCount[] {
   const year = Number(now.slice(0, 4));
   const month = Number(now.slice(5, 7)) - 1;
   let running = 0;
@@ -331,7 +331,7 @@ export interface PeriodReport {
 }
 
 /** The last `days` days compared with the `days` before them. */
-export function periodReport(emails: EmailMessage[], days: number, now: string = DEMO_NOW): PeriodReport {
+export function periodReport(emails: EmailMessage[], days: number, now: string = appNow()): PeriodReport {
   const current = emails.filter((email) => daysOld(email, now) < days);
   const previous = emails.filter((email) => daysOld(email, now) >= days && daysOld(email, now) < days * 2);
   const readRate = (items: EmailMessage[]) => (items.length === 0 ? 0 : items.filter((email) => !email.unread).length / items.length);
