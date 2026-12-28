@@ -153,7 +153,8 @@ async function fetchSingly(connectionAPIKey: string, ids: string[], found: Map<s
 }
 
 export async function fetchGmailPage(connectionAPIKey: string, pageToken: string | null) {
-  const params = new URLSearchParams({ maxResults: String(GMAIL_PAGE_SIZE), q: "-in:sent -in:chats" });
+  // No search exclusion: include sent, archived, drafts, spam and trash as well.
+  const params = new URLSearchParams({ maxResults: String(GMAIL_PAGE_SIZE), includeSpamTrash: "true" });
   if (pageToken) params.set("pageToken", pageToken);
   const list = await gmailJson<{ messages?: { id?: string }[]; nextPageToken?: string }>(
     connectionAPIKey,

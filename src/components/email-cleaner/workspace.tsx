@@ -59,7 +59,7 @@ const count = (n: number, noun = "email") => `${n} ${n === 1 ? noun : `${noun}s`
 /** A connected Gmail mailbox: archive, trash and read changes are written to it. Without it the workspace runs on sample emails. */
 export interface LiveInbox {
   address: string;
-  /** Every email loaded so far, newest first; more are appended as the user loads them. */
+  /** Every email loaded so far, newest first; remaining pages load automatically. */
   emails: EmailMessage[];
   /** How many messages Gmail says the whole mailbox holds. */
   mailboxTotal: number;
@@ -69,6 +69,7 @@ export interface LiveInbox {
   welcome: string;
   hasMore: boolean;
   loadingMore: boolean;
+  loadMoreFailed: boolean;
   onLoadMore: () => void;
   onReload: () => void;
   onDisconnectGmail: () => Promise<boolean>;
@@ -113,7 +114,7 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
     setUndoSnapshot(snapshot);
   };
 
-  // Emails loaded later with "Load more" join the ones already here, keeping every change made so far.
+  // Automatically loaded pages join the ones already here, keeping every change made so far.
   const liveEmails = live?.emails;
   const mergedCount = useRef(liveEmails?.length ?? 0);
   useEffect(() => {
@@ -601,12 +602,12 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
               <div className="mt-8 rounded-2xl border bg-card px-4 py-3.5 text-sm shadow-soft" aria-label="About this inbox">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
                   <p className="min-w-0 leading-6">
-                    Showing your {live.emails.length.toLocaleString()} most recent emails{live.mailboxTotal > live.emails.length ? ` of about ${live.mailboxTotal.toLocaleString()} in Gmail` : ""}. Every number and chart covers only these.
+                    {live.hasMore ? `Loaded ${live.emails.length.toLocaleString()} emails${live.mailboxTotal > live.emails.length ? ` of about ${live.mailboxTotal.toLocaleString()} in Gmail` : ""}. ${live.loadMoreFailed ? "Loading paused because Gmail could not return the next page." : "Loading your whole mailbox automatically — keep InboxFlow open."} Numbers and charts update as emails arrive.` : `Finished loading your mailbox: ${live.emails.length.toLocaleString()} emails. Numbers and charts cover all loaded emails.`}
                   </p>
-                  {live.hasMore && (
+                  {live.hasMore && live.loadMoreFailed && (
                     <Button variant="outline" size="sm" onClick={live.onLoadMore} disabled={live.loadingMore}>
                       {live.loadingMore && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                      {live.loadingMore ? "Loading…" : "Load 100 more"}
+                      {live.loadingMore ? "Loading…" : "Retry loading emails"}
                     </Button>
                   )}
                 </div>

@@ -73,6 +73,12 @@
 - [x] Real emails shown in every page, 100 at a time with "Load 100 more"
 - [ ] First real connection — waits on the user signing in and approving Google's screen (could not be done from here)
 
+# Whole-mailbox loading
+
+- [x] Automatically load every Gmail page, including sent, archived, drafts, spam and trash
+- [x] Keep loaded emails visible if a later page fails, with a retry that resumes loading
+- [x] Verify automatic loading and mailbox scope tests; check the signed-in inbox in the browser
+
 # Gmail changes (Dec 2026)
 
 - [x] Archive, trash, restore, Undo and mark read/unread are written to the real Gmail account

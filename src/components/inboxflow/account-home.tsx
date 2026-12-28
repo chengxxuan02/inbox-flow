@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,7 +56,12 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
 
   const pages = useInfiniteQuery({
     queryKey: ["gmail", "messages", user.id],
-    queryFn: ({ pageParam }) => pageFn({ data: { pageToken: pageParam } }),
+    queryFn: async ({ pageParam }) => {
+      const page = await pageFn({ data: { pageToken: pageParam } });
+      // A failed later page must not replace the emails already loaded.
+      if (page.state === "error") throw new Error("Gmail could not load this page.");
+      return page;
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.state === "ok" ? (last.nextPageToken ?? undefined) : undefined),
     enabled: connected !== null,
@@ -65,6 +70,13 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
     refetchOnReconnect: false,
     retry: 1,
   });
+
+  const { hasNextPage, isFetching, isError, fetchNextPage } = pages;
+  useEffect(() => {
+    if (connected && hasNextPage && !isFetching && !isError) {
+      void fetchNextPage().catch(() => undefined);
+    }
+  }, [connected, hasNextPage, isFetching, isError, fetchNextPage, pages.data]);
 
   const nowDate = useMemo(() => new Date(now), [now]);
   const address = connected?.address ?? "";
@@ -113,7 +125,7 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
     );
   }
 
-  if (state !== "connected" || status.isError || pages.isError || !connected) {
+  if (state !== "connected" || status.isError || (pages.isError && !pages.data) || !connected) {
     return (
       <ConnectScreen
         signedInAs={user.email ?? "your account"}
@@ -145,6 +157,7 @@ export function AccountHome({ user, view, search, now, onDemo }: AccountHomeProp
         welcome,
         hasMore: pages.hasNextPage,
         loadingMore: pages.isFetchingNextPage,
+        loadMoreFailed: pages.isFetchNextPageError,
         onLoadMore: () => void pages.fetchNextPage(),
         onReload: reload,
         onApplyChanges: applyChanges,
