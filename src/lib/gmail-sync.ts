@@ -30,10 +30,10 @@ export function gmailChangesBetween(before: EmailMessage[], after: EmailMessage[
       else {
         remove.push("TRASH");
         // A restored email goes back to the inbox unless it is archived.
-        if (!archived) add.push("INBOX");
+        if (!archived && !was.sent) add.push("INBOX");
       }
     }
-    if (archived !== was.archived && !trashed) {
+    if (archived !== was.archived && !trashed && !was.sent) {
       if (archived) remove.push("INBOX");
       else if (!add.includes("INBOX")) add.push("INBOX");
     }

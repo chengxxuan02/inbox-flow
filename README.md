@@ -26,6 +26,7 @@ InboxFlow is a web app that helps you see what is in your email, tidy it up and 
 With a real mailbox connected:
 
 - InboxFlow automatically loads the entire mailbox in batches, including sent, archived, drafts, spam and trash. Keep the app open while it loads; numbers and charts update as messages arrive. If loading is interrupted, retry without losing the emails already shown.
+- Sent-only mail is under **Smart Inbox → Sent**, separate from received-mail charts and Archived. Restoring it from Trash does not move it into Gmail's inbox.
 - Archiving, moving to Trash, restoring, Undo and marking as read or unread **also happen in your Gmail account**.
 - InboxFlow **cannot send email or delete anything permanently**. "Delete forever" leaves the email in Gmail's Trash, which Gmail empties after 30 days.
 - Unsubscribing, InboxFlow's categories, automatic advertisement sorting and automation rules stay inside InboxFlow and do not change Gmail.

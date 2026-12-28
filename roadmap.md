@@ -78,6 +78,7 @@
 - [x] Automatically load every Gmail page, including sent, archived, drafts, spam and trash
 - [x] Keep loaded emails visible if a later page fails, with a retry that resumes loading
 - [x] Verify automatic loading and mailbox scope tests; check the signed-in inbox in the browser
+- [x] Keep sent mail in a separate Smart Inbox filter, out of received-mail charts and archive actions; restore it without adding it to Gmail's inbox
 
 # Gmail changes (Dec 2026)
 

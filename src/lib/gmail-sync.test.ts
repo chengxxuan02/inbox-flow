@@ -39,4 +39,11 @@ describe("gmailChangesBetween", () => {
   it("sends an email removed from the list to Trash, and does nothing if it was already there", () => {
     expect(gmailChangesBetween([email("a"), email("b", { trashed: true })], [])).toEqual([{ ids: ["a"], add: ["TRASH"], remove: [] }]);
   });
+
+  it("restores sent mail without adding it to the received Gmail inbox", () => {
+    expect(gmailChangesBetween([email("sent", { sent: true, trashed: true })], [email("sent", { sent: true })])).toEqual([
+      { ids: ["sent"], add: [], remove: ["TRASH"] },
+    ]);
+    expect(gmailChangesBetween([email("sent", { sent: true, archived: true })], [email("sent", { sent: true })])).toEqual([]);
+  });
 });

@@ -146,7 +146,8 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
   }, [storedEmails, applyChanges, reloadFromGmail]);
 
   const inAccount = useMemo(() => emailsForAccount(storedEmails, activeAccountId), [storedEmails, activeAccountId]);
-  const active = useMemo(() => inAccount.filter((email) => !email.trashed), [inAccount]);
+  const active = useMemo(() => inAccount.filter((email) => !email.trashed && !email.sent), [inAccount]);
+  const sentEmails = useMemo(() => inAccount.filter((email) => !email.trashed && email.sent), [inAccount]);
   const trashedEmails = useMemo(() => inAccount.filter((email) => email.trashed), [inAccount]);
   // Advertisement sorting and automation rules are applied on the way out, never stored.
   const processed = useMemo(
@@ -249,6 +250,7 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
   };
 
   const archive = (ids: string[]) => {
+    ids = ids.filter((id) => storedEmails.some((email) => email.id === id && !email.sent));
     if (ids.length === 0) return;
     closeIfOpen(ids);
     const chosen = new Set(ids);
@@ -257,6 +259,8 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
   };
 
   const unarchive = (ids: string[]) => {
+    ids = ids.filter((id) => archivedEmails.some((email) => email.id === id && !email.sent));
+    if (ids.length === 0) return;
     const byRule = archivedEmails.filter((email) => ids.includes(email.id) && email.archivedBy).length;
     const chosen = new Set(ids);
     setStoredEmails((current) => current.map((email) => (chosen.has(email.id) ? { ...email, archived: false } : email)));
@@ -502,6 +506,7 @@ export function Workspace({ provider, view, search, onDisconnect, live }: Worksp
               <SmartInboxView
                 emails={emails}
                 archivedEmails={archivedEmails}
+                sentEmails={sentEmails}
                 search={search}
                 onOpenEmail={openEmailById}
                 onPreview={previewEmail}

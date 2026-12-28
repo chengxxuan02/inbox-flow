@@ -42,6 +42,13 @@ describe("gmailToEmail", () => {
     expect(draft).toMatchObject({ category: "drafts", sender: "Sam Lee", archived: false });
   });
 
+  it("keeps sent-only mail separate from archived received mail and identifies its recipient", () => {
+    const sent = gmailToEmail(message({ labelIds: ["SENT"], from: "me@gmail.com", to: "Sam Lee <sam@example.com>", subject: "Interview next week" }), now);
+    expect(sent).toMatchObject({ sent: true, archived: false, category: "other", sender: "Sam Lee" });
+    expect(gmailToEmail(message({ labelIds: ["SENT", "INBOX"] }), now)).toMatchObject({ sent: false, archived: false });
+    expect(gmailToEmail(message({ labelIds: ["SENT", "DRAFT"] }), now)).toMatchObject({ sent: false, category: "drafts", archived: false });
+  });
+
   it("only calls an email work when it comes from the user's own company address", () => {
     expect(gmailToEmail(message(), now, "me@northline.co").category).toBe("work");
     expect(gmailToEmail(message({ from: "pal@gmail.com" }), now, "me@gmail.com").category).toBe("personal");

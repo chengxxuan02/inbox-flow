@@ -30,7 +30,7 @@ import type { IndexSearch } from "@/routes/index";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
-const statuses = { all: "All emails", unread: "Unread", read: "Read", attachments: "With attachments", archived: "Archived" } as const;
+const statuses = { all: "All emails", unread: "Unread", read: "Read", attachments: "With attachments", archived: "Archived", sent: "Sent" } as const;
 type Status = keyof typeof statuses;
 
 const shortcuts: [keys: string, action: string][] = [
@@ -45,6 +45,7 @@ const shortcuts: [keys: string, action: string][] = [
 interface SmartInboxViewProps {
   emails: EmailMessage[];
   archivedEmails: EmailMessage[];
+  sentEmails: EmailMessage[];
   search: IndexSearch;
   onOpenEmail: (id: string) => void;
   /** Marks an email as read without opening the full details. */
@@ -55,7 +56,7 @@ interface SmartInboxViewProps {
   onSetUnread: (ids: string[], unread: boolean) => void;
 }
 
-export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, onPreview, onTrash, onArchive, onUnarchive, onSetUnread }: SmartInboxViewProps) {
+export function SmartInboxView({ emails, archivedEmails, sentEmails, search, onOpenEmail, onPreview, onTrash, onArchive, onUnarchive, onSetUnread }: SmartInboxViewProps) {
   const navigate = useNavigate();
   const wide = useIsWide();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -67,6 +68,7 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
   const status: Status = (Object.keys(statuses) as Status[]).find((item) => item === search.status) ?? "all";
   const sort: InboxSort = (Object.keys(inboxSorts) as InboxSort[]).find((item) => item === search.sort) ?? "newest";
   const archivedMode = status === "archived";
+  const sentMode = status === "sent";
 
   const filters: InboxFilters = { sort };
   if (category) filters.category = category;
@@ -75,7 +77,7 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
   if (search.from) filters.from = search.from;
   if (search.to) filters.to = search.to;
 
-  const source = archivedMode ? archivedEmails : emails;
+  const source = sentMode ? sentEmails : archivedMode ? archivedEmails : emails;
   const results = filterEmails(source, filters);
   const visible = results.slice(0, shown);
   const ids = results.map((email) => email.id);
@@ -146,7 +148,7 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
       searchRef.current?.focus();
     } else if (key === "x" && activeId) {
       selection.toggle(activeId);
-    } else if (key === "e") {
+    } else if (key === "e" && !sentMode) {
       remove(targets(), archivedMode ? onUnarchive : onArchive);
     } else if (key === "#" || key === "Delete") {
       remove(targets(), onTrash);
@@ -222,7 +224,7 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
                       <span className="mt-0.5 block truncate text-sm">{email.subject}</span>
                       <span className="mt-0.5 block truncate text-sm text-muted-foreground">{email.snippet}</span>
                       <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <Tag>{base ? smartCategoryLabels[base] : "Draft"}</Tag>
+                        <Tag>{email.sent ? "Sent" : base ? smartCategoryLabels[base] : "Draft"}</Tag>
                         {base && <Tag>{email.unread ? "Unread" : "Read"}</Tag>}
                         {isImportant(email) && <Tag tone="success">Important</Tag>}
                         {statusBadges(email)}
@@ -304,7 +306,7 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
                 <ArchiveRestore aria-hidden="true" />
                 Move to inbox
               </Button>
-            ) : (
+            ) : !sentMode && (
               <Button variant="outline" size="sm" onClick={() => remove([active.id], onArchive)}>
                 <Archive aria-hidden="true" />
                 Archive
@@ -413,10 +415,10 @@ export function SmartInboxView({ emails, archivedEmails, search, onOpenEmail, on
                   <Mail aria-hidden="true" />
                   Mark unread
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => remove(chosen, onArchive)}>
+                {!sentMode && <Button variant="outline" size="sm" onClick={() => remove(chosen, onArchive)}>
                   <Archive aria-hidden="true" />
                   Archive
-                </Button>
+                </Button>}
               </>
             )}
             <Button variant="outline" size="sm" onClick={() => remove(chosen, onTrash)}>

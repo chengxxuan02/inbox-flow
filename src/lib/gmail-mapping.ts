@@ -66,6 +66,7 @@ export function gmailCategory(message: GmailMessageDto, ownAddress = ""): EmailC
   const labels = new Set(message.labelIds);
   if (labels.has("DRAFT")) return "drafts";
   if (labels.has("SPAM")) return "spam";
+  if (labels.has("SENT") && !labels.has("INBOX")) return "other";
   const sender = parseAddress(message.from).email;
   if (jobWords.test(message.subject) || jobSenders.test(sender)) return "jobs";
   if (labels.has("CATEGORY_PROMOTIONS")) return "promotions";
@@ -82,13 +83,15 @@ export function gmailCategory(message: GmailMessageDto, ownAddress = ""): EmailC
 export function gmailToEmail(message: GmailMessageDto, now: Date, ownAddress = ""): EmailMessage {
   const labels = new Set(message.labelIds);
   const category = gmailCategory(message, ownAddress);
+  const sent = labels.has("SENT") && !labels.has("INBOX") && category !== "drafts";
   // A draft is listed by who it is written to.
-  const person = parseAddress(category === "drafts" ? message.to : message.from);
+  const person = parseAddress(category === "drafts" || sent ? message.to : message.from);
   const date = new Date(message.internalDate);
   return {
     id: message.id,
     accountId: PRIMARY_ACCOUNT_ID,
     trashed: labels.has("TRASH"),
+    sent,
     sender: category === "drafts" && !message.to ? "No recipient yet" : person.name,
     senderEmail: person.email,
     subject: message.subject.trim() || "(no subject)",
@@ -105,7 +108,7 @@ export function gmailToEmail(message: GmailMessageDto, now: Date, ownAddress = "
     sizeKb: Math.max(1, Math.round(message.sizeEstimate / 1024)),
     attachmentKb: 0,
     // Out of Gmail's inbox but not a draft, spam or trash: the user archived it there.
-    archived: !labels.has("INBOX") && category !== "drafts" && category !== "spam" && !labels.has("TRASH"),
+    archived: !sent && !labels.has("INBOX") && category !== "drafts" && category !== "spam" && !labels.has("TRASH"),
     archivedBy: null,
     flagged: false,
     labels: [],

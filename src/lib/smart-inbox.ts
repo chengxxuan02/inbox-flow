@@ -61,7 +61,7 @@ export function formatSize(kb: number): string {
 
 /** The one category every received email belongs to; drafts have none. Spam and uncategorised email are "low". */
 export function baseSmartCategory(email: EmailMessage): Exclude<SmartCategory, "important"> | null {
-  if (email.category === "drafts") return null;
+  if (email.category === "drafts" || email.sent) return null;
   if (email.category === "spam" || email.category === "other") return "low";
   return email.category;
 }
@@ -117,7 +117,7 @@ export function filterEmails(emails: EmailMessage[], filters: InboxFilters): Ema
 /** A short rule-based summary for the preview pane. It is not written by an AI model and is labelled as simulated. */
 export function simulatedSummary(email: EmailMessage, now: string = appNow()): string[] {
   const base = baseSmartCategory(email);
-  const points = [`${email.category === "drafts" ? "A draft to" : "From"} ${email.sender}: ${email.snippet}`];
+  const points = [`${email.sent ? "Sent to" : email.category === "drafts" ? "A draft to" : "From"} ${email.sender}: ${email.snippet}`];
   if (isUrgent(email)) points.push("Marked urgent and still waiting for your reply.");
   else if (email.needsReply) points.push("Someone is waiting for your reply.");
   if (email.attachmentKb > 0) points.push(`Includes an attachment of ${formatSize(email.attachmentKb)}.`);

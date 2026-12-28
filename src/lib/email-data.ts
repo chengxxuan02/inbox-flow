@@ -39,6 +39,8 @@ export interface EmailMessage {
   accountId: string;
   /** In the trash: hidden everywhere else until restored or deleted forever. */
   trashed: boolean;
+  /** Sent mail outside the received inbox; never treat it as archived received mail. */
+  sent?: boolean;
   sender: string;
   senderEmail: string;
   subject: string;
